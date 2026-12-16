@@ -1,8 +1,9 @@
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
+import { renderToString } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { ErrorLayout, MarketingShell, NotFoundLayout, SiteFooter, SiteHeader, StatusBanner, ThemeToggle } from "../index";
+import { ErrorLayout, LegalLayout, MarketingShell, NotFoundLayout, SiteFooter, SiteHeader, StatusBanner, ThemeToggle } from "../index";
 import { FAMILY_LOCALES, defineLocaleRegistry } from "../../core/locales.mjs";
 import { locale, messages } from "./fixtures";
 
@@ -47,6 +48,61 @@ it("applies a stored preference after mount", () => {
 });
 
 // ── Shell ────────────────────────────────────────────────────────────────
+
+it("isolates policy document styles from product chrome and an unmarked site-legal article", async () => {
+  const product = document.createElement("style");
+  product.textContent = `
+    header { display: flex; position: sticky; }
+    h1, h2 { font-weight: 300; }
+    p { white-space: nowrap; }
+    ol, ul { list-style-type: none; }
+    li { display: inline; }
+    a { text-decoration: none; }
+    button { border-radius: 19px; }
+  `;
+  const policy = document.createElement("style");
+  const { readFileSync } = await import("node:fs");
+  policy.textContent = readFileSync("site-legal.css", "utf8");
+  const content = (
+    <section>
+      <h2>Data use</h2>
+      <p>Read the <a href="/terms">terms</a>.</p>
+      <ol><li>First</li></ol>
+      <ul><li>More</li></ul>
+    </section>
+  );
+  const sibling = <><header><h1>Product</h1><button type="button">Menu</button></header>{content}</>;
+  const host = mount(<>
+    <div data-product>{sibling}<article className="site-legal">{sibling}</article></div>
+    <LegalLayout title="Privacy" updatedAt="2026-12-01" messages={messages}>{content}</LegalLayout>
+  </>);
+  const outside = host.querySelector("[data-product]")!;
+  const inside = host.querySelector('article[data-dds-policy="document"]')!;
+  const snapshot = () => [...outside.querySelectorAll("*")].map((element) => {
+    const s = getComputedStyle(element);
+    return [s.display, s.position, s.color, s.fontSize, s.fontWeight, s.lineHeight, s.margin, s.padding,
+      s.whiteSpace, s.overflowWrap, s.listStyleType, s.textDecoration, s.borderRadius];
+  });
+  document.head.append(product);
+  try {
+    expect(getComputedStyle(outside.querySelector("header")!).display).toBe("flex");
+    const before = snapshot();
+    document.head.append(policy);
+    expect(snapshot()).toEqual(before);
+    const style = (selector: string) => getComputedStyle(inside.querySelector(selector)!);
+    expect(style("header").display).toBe("block");
+    expect(style("header").position).toBe("static");
+    expect(style("h2").fontWeight).not.toBe("300");
+    expect(style("section p").whiteSpace).toBe("pre-wrap");
+    expect(style("ol").listStyleType).toBe("decimal");
+    expect(style("ul").listStyleType).toBe("disc");
+    expect(style("li").display).toBe("list-item");
+    expect(style("a").textDecoration).toContain("underline");
+  } finally {
+    policy.remove();
+    product.remove();
+  }
+});
 
 it("renders shared chrome and opens the mobile navigation", () => {
   const host = mount(<MarketingShell
@@ -235,6 +291,107 @@ it("marks an emphasised link in the header and the footer", () => {
 // ── Footer ───────────────────────────────────────────────────────────────
 
 const base = { brand: { name: "AskLinq", href: "/" }, links: [{ href: "/privacy", label: "Privacy" }], copyright: "© 2026 DevsLab", messages };
+
+const policyOrigin = "https://admin.devslab.kr";
+const policyHref = (id: string, slug: string, lang: string) => `${policyOrigin}/policies/v4/services/${id}/${slug}/${lang}`;
+function published(id: string, lang: string) {
+  return Response.json({
+    schemaVersion: 1, serviceId: id,
+    links: ["privacy", "terms"].map((slug) => ({
+      slug, locale: lang, label: `${slug} (${lang})`, href: policyHref(id, slug, lang),
+    })),
+  });
+}
+
+it("hydrates with manual links and appends shell policies to the footer in the header language", async () => {
+  const fetcher = vi.fn(async () => published("asklinq", "en"));
+  vi.stubGlobal("fetch", fetcher);
+  const view = <MarketingShell
+    policyServiceId="asklinq" messages={messages}
+    header={{ brand: base.brand, navigation, locale, messages }}
+    footer={{ ...base, links: [{ href: policyHref("asklinq", "terms", "en"), label: "Our terms" }] }}
+  ><h1>AskLinq</h1></MarketingShell>;
+  const host = document.body.appendChild(document.createElement("div"));
+  host.innerHTML = renderToString(view);
+  expect([...host.querySelectorAll(".site-footer__links a")].map((link) => link.textContent)).toEqual(["Our terms"]);
+  expect(fetcher).not.toHaveBeenCalled();
+  const onRecoverableError = vi.fn();
+  render(view, { container: host, hydrate: true, onRecoverableError });
+  const links = () => [...host.querySelectorAll(".site-footer__links a")];
+  await waitFor(() => expect(links()).toHaveLength(2));
+  expect(onRecoverableError).not.toHaveBeenCalled();
+  expect(fetcher).toHaveBeenCalledWith(`${policyOrigin}/api/public/policies/v4/services/asklinq/links/en`, expect.objectContaining({ credentials: "omit" }));
+  expect(links().map((link) => link.textContent)).toEqual(["Our terms", "privacy (en)"]);
+  expect(links()[1]!.getAttribute("lang")).toBe("en");
+  expect(links()[1]!.getAttribute("hreflang")).toBe("en");
+  expect(links()[1]!.classList.contains("site-link--emphasis")).toBe(true);
+  expect(host.querySelector(".site-footer__langs")).toBeNull();
+  expect(host.querySelectorAll(".site-nav__list a")).toHaveLength(navigation.length);
+});
+
+it("does not request links without a service, and shares one read when both surfaces opt in", async () => {
+  const fetcher = vi.fn(async () => published("asklinq", "en"));
+  vi.stubGlobal("fetch", fetcher);
+  const headerProps = { brand: base.brand, navigation, messages, locale };
+  const { container, rerender } = render(<>
+    <SiteHeader {...headerProps} /><SiteFooter {...base} />
+  </>);
+  expect(fetcher).not.toHaveBeenCalled();
+  rerender(<>
+    <SiteHeader {...headerProps} policyServiceId="asklinq" />
+    <SiteFooter {...base} locale={locale} policyServiceId="asklinq" />
+  </>);
+  await waitFor(() => expect(container.querySelectorAll('a[href*="/policies/v4/services/"]')).toHaveLength(4));
+  expect(fetcher).toHaveBeenCalledOnce();
+  expect(container.querySelector(".site-nav__list a")?.getAttribute("href")).toBe("#how");
+  expect(container.querySelector(".site-footer__links a")?.getAttribute("href")).toBe("/privacy");
+});
+
+it("gives the explicit footer service and locale precedence over shell defaults", async () => {
+  const fetcher = vi.fn(async () => published("other", "ko"));
+  vi.stubGlobal("fetch", fetcher);
+  const host = mount(<MarketingShell
+    policyServiceId="asklinq" messages={messages}
+    header={{ brand: base.brand, navigation, locale, messages }}
+    footer={{ ...base, policyServiceId: "other", locale: { ...locale, locale: "ko" } }}
+  ><h1>Other</h1></MarketingShell>);
+  await waitFor(() => expect(host.querySelector('a[href*="/services/other/privacy/ko"]')).not.toBeNull());
+  expect(fetcher).toHaveBeenCalledOnce();
+  expect(fetcher).toHaveBeenCalledWith(`${policyOrigin}/api/public/policies/v4/services/other/links/ko`, expect.anything());
+});
+
+it("drops previous service and document language results, even on failure or out-of-order completion", async () => {
+  const html = document.documentElement;
+  const previous = html.getAttribute("lang");
+  let finish!: (response: Response) => void;
+  const pending = new Promise<Response>((resolve) => { finish = resolve; });
+  const fetcher = vi.fn()
+    .mockResolvedValueOnce(published("first", "ko"))
+    .mockReturnValueOnce(pending)
+    .mockResolvedValueOnce(published("second", "en"))
+    .mockRejectedValueOnce(new Error("offline"));
+  vi.stubGlobal("fetch", fetcher);
+  try {
+    html.lang = "ko";
+    const { container, rerender, unmount } = render(<SiteFooter {...base} policyServiceId="first" />);
+    const labels = () => [...container.querySelectorAll(".site-footer__links a")].map((link) => link.textContent);
+    await waitFor(() => expect(labels()).toContain("privacy (ko)"));
+    await act(async () => { html.lang = "en"; });
+    expect(fetcher).toHaveBeenLastCalledWith(`${policyOrigin}/api/public/policies/v4/services/first/links/en`, expect.anything());
+    expect(labels()).toEqual(["Privacy"]);
+    rerender(<SiteFooter {...base} policyServiceId="second" />);
+    await waitFor(() => expect(labels()).toContain("privacy (en)"));
+    await act(async () => { finish(published("first", "en")); });
+    expect(container.querySelector('a[href*="/services/first/"]')).toBeNull();
+    expect(container.querySelector('a[href*="/services/second/"]')).not.toBeNull();
+    await act(async () => { rerender(<SiteFooter {...base} policyServiceId="unavailable" />); });
+    expect(labels()).toEqual(["Privacy"]);
+    unmount();
+  } finally {
+    if (previous === null) html.removeAttribute("lang");
+    else html.lang = previous;
+  }
+});
 
 it("renders one row when no language row is asked for, with the brand mark", () => {
   const host = mount(<SiteFooter {...base} brand={{ ...base.brand, logo: <svg data-testid="mark" /> }} />);

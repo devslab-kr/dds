@@ -1,5 +1,19 @@
 # @devslab/dds-table-react
 
+## 0.38.1
+
+### Patch Changes
+
+- @devslab/dds-tokens@0.38.1
+- @devslab/dds-css@0.38.1
+
+## 0.38.0
+
+### Patch Changes
+
+- @devslab/dds-tokens@0.38.0
+- @devslab/dds-css@0.38.0
+
 ## 0.37.2
 
 ### Patch Changes

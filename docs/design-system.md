@@ -504,7 +504,7 @@ the docs.
   date/range input rings use offset -2px, inside the existing border box.
   Invalid fields use -3px to leave their 1px error border visible.
   Controls with their own border or fill — buttons, icon buttons, chips,
-  nav/rail items, calendar day cells, the flag-menu trigger — use
+  nav/rail items, calendar day cells, the footer language and flag-menu triggers — use
   `focus.offset` (0): the ring sits **flush** on the control's edge so border
   and ring read as one slightly thicker line. An outer 2px gap draws border,
   gap, ring — a doubled line (D-047). Unfilled buttons, icon buttons and
@@ -512,7 +512,7 @@ the docs.
   edge is one colour. Tabs, segments, list and table rows and
   the input clear button stay inset (-2px). Only checkbox, radio and switch
   (small glyphs — flush reads as a heavier box), the table sort label and the
-  site footer/consent links (borderless inline text) keep a 2px gap.
+  inline consent links keep a 2px gap.
   Calendar popup focus uses the same semantic focus color. Product themes may explicitly override
   the token; brand and error colors remain separate.
 - Icon-only buttons require `aria-label` (web) / `accessibilityLabel` (RN)

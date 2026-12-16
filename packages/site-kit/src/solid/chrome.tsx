@@ -1,10 +1,11 @@
 import { Button, Icon, IconButton } from "@devslab/dds-solid";
-import { For, Show, createMemo, createSignal, onMount, type JSX } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount, type JSX } from "solid-js";
 
 import { LocaleMenu, type LocaleMenuProps, type LocaleMenuVariant } from "./locale-menu";
 import { ConsentSettingsButton } from "./consent";
 import type { ConsentManager } from "../core/consent.mjs";
 import { FAMILY_LOCALES, type LocaleRegistry, type SiteLocale } from "../core/locales.mjs";
+import { observePolicyLinks, mergePolicyLinks, type PolicyLink } from "../core/policy-links.mjs";
 import type { LocaleState, SiteBrand, SiteLink, SiteMessages, ThemePreference } from "./types";
 
 export type { LocaleMenuProps };
@@ -64,6 +65,8 @@ export function ThemeToggle(props: ThemeToggleProps) {
 export interface SiteHeaderProps {
   brand: SiteBrand;
   navigation: SiteLink[];
+  /** Append this service's published policies to the primary navigation after mount. */
+  policyServiceId?: string;
   /**
    * The language picker's state. Omit it and no picker is rendered — a
    * single-language product (FM덴탈서비스 is Korean-only) has nothing to pick,
@@ -87,8 +90,23 @@ export interface SiteHeaderProps {
 /** The emphasis class a `SiteLink` asks for, or none. */
 const linkClass = (item: SiteLink) => (item.emphasis ? "site-link--emphasis" : undefined);
 
+// The first render, including hydration, always uses the product's own links.
+// Each surface owns its subscription, not the shared in-flight fetch.
+function createPolicyNavigation(
+  manual: () => SiteLink[],
+  serviceId: () => string | undefined,
+  locale: () => string | undefined,
+) {
+  const [policies, setPolicies] = createSignal<readonly PolicyLink[]>([]);
+  createEffect(() => {
+    onCleanup(observePolicyLinks(serviceId(), locale(), links => setPolicies(links)));
+  });
+  return () => mergePolicyLinks(manual(), policies());
+}
+
 export function SiteHeader(props: SiteHeaderProps) {
   const [menuOpen, setMenuOpen] = createSignal(false);
+  const navigation = createPolicyNavigation(() => props.navigation, () => props.policyServiceId, () => props.locale?.locale);
   // brand={{ logo: <Mark /> }} compiles to a getter that rebuilds the logo on
   // every read; read it once (D-027).
   const brand = createMemo(() => props.brand);
@@ -127,7 +145,13 @@ export function SiteHeader(props: SiteHeaderProps) {
           {menuOpen() ? props.messages.menuClose : props.messages.menuOpen}
         </Button>
         <nav id="site-navigation" class="site-nav" data-open={String(menuOpen())} aria-label={props.messages.navigationLabel} onClick={closeOnLink}>
-          <ul class="site-nav__list"><For each={props.navigation}>{(item) => <li><a class={linkClass(item)} href={item.href} target={item.external ? "_blank" : undefined} rel={item.external ? "noreferrer" : undefined}>{item.label}</a></li>}</For></ul>
+          <ul class="site-nav__list"><For each={navigation()}>{(item, index) => {
+            const policy = () => "locale" in item && index() >= props.navigation.length ? item : undefined;
+            const external = () => "external" in item && item.external;
+            return <li><a class={linkClass(item)} href={item.href}
+              lang={policy()?.locale} hreflang={policy()?.locale} data-dds-policy-link={policy()?.slug}
+              target={external() ? "_blank" : undefined} rel={external() ? "noreferrer" : undefined}>{item.label}</a></li>;
+          }}</For></ul>
         </nav>
         <div class="site-header__controls" data-open={String(menuOpen())} onClick={closeOnLink}>
           <Show when={props.locale}>{(locale) => (
@@ -208,6 +232,8 @@ function FooterLocaleMenu(props: {
 export interface SiteFooterProps {
   brand: SiteBrand;
   links: SiteLink[];
+  /** Append published policy links after the manual links, before consent and copyright. */
+  policyServiceId?: string;
   copyright: string;
   /** Wraps the copyright in a link — the family site, usually. */
   copyrightHref?: string;
@@ -261,6 +287,19 @@ export interface SiteFooterProps {
  * same single row it got before, plus its brand mark if it set one.
  */
 export function SiteFooter(props: SiteFooterProps) {
+  return FooterContent(props);
+}
+
+// Internal shell defaults do not turn on a footer language menu.
+export function FooterContent(props: SiteFooterProps & {
+  defaultPolicyServiceId?: string | undefined;
+  defaultPolicyLocale?: string | undefined;
+}) {
+  const links = createPolicyNavigation(
+    () => props.links,
+    () => props.policyServiceId ?? props.defaultPolicyServiceId,
+    () => props.locale?.locale ?? props.defaultPolicyLocale,
+  );
   const registry = () => props.localeRegistry ?? (FAMILY_LOCALES as LocaleRegistry<string>);
   const brand = createMemo(() => props.brand);
   const details = createMemo(() => props.details);
@@ -279,7 +318,11 @@ export function SiteFooter(props: SiteFooterProps) {
   );
   const linkList = () => (
     <ul class="site-footer__links">
-      <For each={props.links}>{(item) => <li><a class={linkClass(item)} href={item.href}>{item.label}</a></li>}</For>
+      <For each={links()}>{(item, index) => {
+        const policy = () => "locale" in item && index() >= props.links.length ? item : undefined;
+        return <li><a class={linkClass(item)} href={item.href}
+          lang={policy()?.locale} hreflang={policy()?.locale} data-dds-policy-link={policy()?.slug}>{item.label}</a></li>;
+      }}</For>
       <Show when={props.consentSettings}>{(settings) => (
         <li><ConsentSettingsButton controller={settings().controller}>{settings().label}</ConsentSettingsButton></li>
       )}</Show>

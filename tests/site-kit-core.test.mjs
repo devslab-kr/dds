@@ -501,3 +501,39 @@ test("atomic and mono preload paths are additive and use the existing CORS helpe
   ]);
   for (const name of ["FAMILY_FONT_ATOMIC_FILE", "FAMILY_FONT_MONO_FILE"]) assert.ok(name in coreIndex, name);
 });
+
+test("policy links accept only the current Admin service and the requested document language", async (t) => {
+  const { loadPolicyLinks, mergePolicyLinks } = await import("../packages/site-kit/src/core/policy-links.mjs");
+  const prefix = "https://admin.devslab.kr/policies/v4/services/demo/";
+  const privacy = { slug: "privacy", label: "Privacy", href: prefix + "privacy/zh-HK", locale: "en" };
+  let serviceId = "demo";
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    calls++;
+    assert.equal(url, "https://admin.devslab.kr/api/public/policies/v4/services/demo/links/zh-HK");
+    assert.equal(options.referrerPolicy, "no-referrer");
+    assert.equal(options.credentials, "omit");
+    assert.equal(options.redirect, "error");
+    return Response.json({ schemaVersion: 1, serviceId, links: [
+      privacy,
+      { slug: "terms", label: "Other", href: prefix.replace("demo", "other") + "terms/zh-HK", locale: "en" },
+      { slug: "refund", label: "Redirect", href: "https://another.example/refund/zh-HK", locale: "en" },
+      { slug: "service", label: "Wrong locale", href: prefix + "service/ko", locale: "ko" },
+    ] });
+  });
+  assert.deepEqual(await loadPolicyLinks("demo", "zh-HK"), []); // No request from SSR.
+  globalThis.window = {};
+  try {
+    assert.deepEqual(await loadPolicyLinks("../demo", "zh-HK"), []);
+    assert.equal(calls, 0);
+    const result = await loadPolicyLinks("demo", "zh-hk");
+    assert.deepEqual(result, [{ ...privacy, emphasis: true }]);
+    const manual = [{ href: privacy.href, label: "Product privacy notice" }];
+    assert.deepEqual(mergePolicyLinks(manual, result), manual);
+    serviceId = "other";
+    assert.deepEqual(await loadPolicyLinks("demo", "zh-HK"), []);
+    assert.equal(calls, 2);
+  } finally {
+    delete globalThis.window;
+  }
+});

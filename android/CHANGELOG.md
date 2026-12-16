@@ -5,6 +5,12 @@
 `kr.devslab:dds-android-tokens`, `kr.devslab:dds-compose` and (from 0.7.0) `kr.devslab:dds-compose-testing` share one version,
 separate from the web packages (D-048). Releases are cut by an `android-v<version>` tag.
 
+## 0.12.2 — 2026-12-16
+
+- `dds-compose` adds `DdsPolicyLinks` for Compose and `loadPolicyLinks` for Kotlin
+  and Views. Supplying a service ID opts in to published links with privacy policy
+  emphasis. Existing app links remain in place. No new permissions or dependencies.
+
 ## 0.12.1 — 2026-11-19
 
 **Fixed**

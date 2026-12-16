@@ -213,22 +213,34 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
         { align: props.centerSelected ? "center" : "auto" },
       );
   }, [items, open]);
-  useEffect(() => {
+  // Ark resets the list before highlighting an option. Use its first scroll
+  // request to center the selection, then just keep keyboard moves in view.
+  const centerOnOpen = useRef(false);
+  function scrollToOption({ index, getElement }: {
+    index: number;
+    getElement: () => HTMLElement | null;
+  }) {
+    const selected = centerOnOpen.current
+      ? items.findIndex((item) => item.value === value)
+      : -1;
+    centerOnOpen.current = false;
+    if (virtual) {
+      if (selected >= 0) virtualizer.scrollToIndex(selected, { align: "center" });
+      else virtualizer.scrollToIndex(index, { align: "auto" });
+      return;
+    }
     const content = scrollRef.current;
-    if (!props.centerSelected || !open || virtual || !content) return;
-    // Ark only scrolls the highlighted option to the nearest edge.
-    const frame = requestAnimationFrame(() => {
-      const chosen = content.querySelector<HTMLElement>(
-        '[data-part="item"][data-state="checked"]',
-      );
-      if (!chosen) return;
-      const list = content.getBoundingClientRect(),
-        row = chosen.getBoundingClientRect();
-      content.scrollTop +=
-        row.top - list.top - (content.clientHeight - row.height) / 2;
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [open, props.centerSelected, virtual]);
+    const option = selected >= 0
+      ? content?.querySelector<HTMLElement>('[data-part="item"][data-state="checked"]')
+      : getElement();
+    if (!content || !option) return;
+    const row = option.getBoundingClientRect();
+    const top = row.top - content.getBoundingClientRect().top - content.clientTop;
+    const bottom = top + row.height - content.clientHeight;
+    if (selected >= 0) content.scrollTop += (top + bottom) / 2;
+    else if (top < 0) content.scrollTop += top;
+    else if (bottom > 0) content.scrollTop += bottom;
+  }
   const Parts = props.searchable ? C : S;
   const rows = virtual
     ? virtualizer
@@ -259,7 +271,9 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
     readOnly: props.readOnly,
     invalid: props.invalid,
     onOpenChange: (details: { open: boolean }) => {
-      if (!blocked) setOpen(details.open);
+      if (blocked) return;
+      centerOnOpen.current = details.open && !!props.centerSelected;
+      setOpen(details.open);
     },
     onValueChange: (details: { value: string[] }) => {
       if (blocked || composing.current) return;
@@ -268,10 +282,7 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
     },
     onHighlightChange: (details: { highlightedValue: string | null }) =>
       setHighlight(details.highlightedValue),
-    scrollToIndexFn: virtual
-      ? ({ index }: { index: number }) =>
-          virtualizer.scrollToIndex(index, { align: "auto" })
-      : undefined,
+    scrollToIndexFn: virtual || props.centerSelected ? scrollToOption : undefined,
     positioning: {
       placement: "bottom-start" as const,
       sameWidth: true,

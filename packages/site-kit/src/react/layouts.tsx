@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
 
-import { SiteFooter, SiteHeader, type SiteFooterProps, type SiteHeaderProps } from "./chrome";
+import { FooterContent, SiteHeader, type SiteFooterProps, type SiteHeaderProps } from "./chrome";
 import { Button, type ButtonTone } from "./primitives";
 import type { SiteMessages } from "./types";
 
 export interface MarketingShellProps {
   header: SiteHeaderProps;
   footer: SiteFooterProps;
+  /** Defaults the footer policy service. Set header.policyServiceId to opt in there too. */
+  policyServiceId?: string;
   messages: SiteMessages;
   children: ReactNode;
   /** "bleed" removes the shell's max-width/inset from <main> — for pages composed from
@@ -25,7 +27,7 @@ export function MarketingShell(props: MarketingShellProps) {
     <div className="site-shell">
       <SiteHeader {...props.header} />
       <main id="main-content" className={mainClass} tabIndex={-1}>{props.children}</main>
-      <SiteFooter {...props.footer} />
+      <FooterContent {...props.footer} defaultPolicyServiceId={props.policyServiceId} defaultPolicyLocale={props.header.locale?.locale} />
     </div>
   );
 }
@@ -39,7 +41,7 @@ export interface LegalLayoutProps {
 
 export function LegalLayout(props: LegalLayoutProps) {
   return (
-    <article className="site-legal">
+    <article className="site-legal" data-dds-policy="document">
       <header>
         <h1>{props.title}</h1>
         <p>{props.messages.updatedLabel}: <time dateTime={props.updatedAt}>{props.updatedAt}</time></p>

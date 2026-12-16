@@ -68,7 +68,7 @@ const require = createRequire(${JSON.stringify(pathToFileURL(join(kit, "package.
 const { JSDOM } = require("jsdom");
 const { bootstrap, html } = JSON.parse(readFileSync(new URL("./ssr.json", import.meta.url), "utf8"));
 const dom = new JSDOM("<!doctype html><html><head>" + bootstrap + "</head><body><div id=\\"root\\">" + html + "</div></body></html>", { runScripts: "dangerously", pretendToBeVisual: true, url: "https://example.test/ko" });
-for (const key of ["window", "document", "Node", "HTMLElement", "SVGElement", "MutationObserver", "navigator", "requestAnimationFrame", "localStorage", "matchMedia", "KeyboardEvent"]) {
+for (const key of ["window", "document", "Node", "HTMLElement", "SVGElement", "MutationObserver", "navigator", "requestAnimationFrame", "cancelAnimationFrame", "localStorage", "matchMedia", "KeyboardEvent"]) {
   Object.defineProperty(globalThis, key, { value: dom.window[key], configurable: true, writable: true });
 }
 Object.defineProperty(globalThis, "_$HY", { value: dom.window._$HY, configurable: true, writable: true });

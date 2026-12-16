@@ -71,9 +71,53 @@ export function LanguageSetting({ locale, onChange }) {
 
 Without `onLocaleChange` each entry is a plain link the browser follows. The flag variant is a `<details>` disclosure on purpose: it opens and its `hreflang` links work from server HTML alone, before hydration and without JavaScript, and it writes the same markup as the Solid menu (D-045).
 
-Legal links: point `SiteFooter`'s `links` at the product's terms and privacy pages backed by admin.devslab.kr (policy v3), with `emphasis: true` on the privacy policy (D-029). A shared v3 client and `PolicyDocument` renderer are the next step (D-045).
+### Policy links managed by Admin
+
+Add one service ID to the existing React or Solid shell. In Admin, open the policy service, copy its ID, turn on automatic links, then review and publish the documents. No per-document site URLs are needed.
+
+```tsx
+<MarketingShell {...shellProps} policyServiceId="demo-service">
+  {children}
+</MarketingShell>
+```
+
+- The shell adds links to the footer. Standalone `SiteFooter` and `SiteHeader` also accept the prop. An explicit footer ID overrides the shell default. A manual link takes precedence over an identical URL.
+- After hydration, Site Kit reads the public Admin list using the component locale, the shell header locale, the document language or the service default. Concurrent requests for the same service and locale share one read. Without an ID there is no request. No credentials or drafts are sent.
+- Changes appear on the next read after publishing. When disabled or unavailable, only the supplied links remain. For no-JavaScript access, include static entries in `links`. If your CSP restricts `connect-src`, allow `https://admin.devslab.kr`.
+- Published links open the common Admin reader. Products using `LegalLayout` locally share its typography via `site-legal.css`. For section headings and dividers use `<section><h2>…</h2><p>…</p></section>`. Check for duplicate destinations if migrating from a different URL.
 
 Not in the React entry yet: `ConsentBanner` (it needs a focus-trapping dialog) and `RequestAccessForm`.
+
+For Vue 3 or Svelte 5, add `PolicyLinks` to an existing navigation or footer list. The product keeps its existing chrome.
+
+```vue
+<script setup>
+import { PolicyLinks } from "@devslab/site-kit/vue";
+</script>
+<template>
+  <ul class="site-footer__links"><PolicyLinks policy-service-id="demo-service" /></ul>
+</template>
+```
+
+```svelte
+<script>
+  import { PolicyLinks } from "@devslab/site-kit/svelte";
+</script>
+<ul class="site-footer__links"><PolicyLinks policyServiceId="demo-service" /></ul>
+```
+
+For plain HTML or Ionic, mount the links on the existing list. Call the returned function when the page unmounts.
+
+```js
+import { mountPolicyLinks } from "@devslab/site-kit/policy-links";
+
+const disconnect = mountPolicyLinks(document.querySelector("#policy-list"), "demo-service");
+// Call disconnect() on teardown.
+```
+
+Use `loadPolicyLinks(serviceId, locale)` for published link data in web and React Native clients. On React Native supply the app locale and render the links using native controls. `observePolicyLinks` delivers results through a callback and returns an unsubscribe function. Server renders return an empty list without requesting data. Each framework entry loads only its own runtime. For Kotlin and Compose use the Android package's `DdsPolicyLinks`.
+
+`LegalLayout` opts into the new typography. In standalone HTML load `@devslab/site-kit/site-legal.css` and DDS tokens, then place plain sections inside `<article class="site-legal" data-dds-policy="document">`. Unmarked articles and surrounding product elements retain their own styles.
 
 ## Header and footer options
 

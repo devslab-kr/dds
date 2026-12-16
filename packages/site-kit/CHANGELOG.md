@@ -1,5 +1,25 @@
 # @devslab/site-kit
 
+## 0.38.1
+
+### Patch Changes
+
+- 1e62544: Keep the footer language and flag menu focus rings flush with the trigger edge while retaining visible keyboard focus.
+- Updated dependencies [fa19bdc]
+  - @devslab/dds-solid@0.38.1
+  - @devslab/dds-icons@0.38.1
+
+## 0.38.0
+
+### Minor Changes
+
+- ea2aad3: Add opt-in published policy links to the React and Solid site shells, headers and footers using one `policyServiceId`. Expose Vue and Svelte list items and a framework-independent API for web and Ionic clients. Share document typography and print styles across legal layouts.
+
+### Patch Changes
+
+- @devslab/dds-icons@0.38.0
+- @devslab/dds-solid@0.38.0
+
 ## 0.37.2
 
 ### Patch Changes

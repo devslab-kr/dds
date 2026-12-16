@@ -1,6 +1,6 @@
 {
   "name": "@devslab/dds-react",
-  "version": "0.37.2",
+  "version": "0.38.1",
   "description": "Accessible React primitives for the DevsLab Design System",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
@@ -109,10 +109,10 @@
     "test:a11y": "vitest run src/__tests__/a11y.test.tsx"
   },
   "dependencies": {
-    "@ark-ui/react": "5.39.3",
-    "@devslab/dds-css": "workspace:0.37.2",
-    "@devslab/dds-icons": "workspace:0.37.2",
-    "@devslab/dds-tokens": "workspace:0.37.2",
+    "@ark-ui/react": "5.40.3",
+    "@devslab/dds-css": "workspace:0.38.1",
+    "@devslab/dds-icons": "workspace:0.38.1",
+    "@devslab/dds-tokens": "workspace:0.38.1",
     "@tanstack/react-virtual": "3.14.21"
   },
   "peerDependencies": {
