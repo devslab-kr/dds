@@ -64,6 +64,8 @@ const items = [
 
 value는 유일하고 비어 있지 않은 문자열 ID이며 선택 없음은 빈 문자열이다. 옵션은 value/label/description/disabled를 갖는다. onValueChange는 ID를 받으며 Ark details를 해석할 필요가 없다. defaultValue도 지원한다. 가상화는 기본 off이며 켜면 고정 높이 행을 사용한다. 행 높이는 최소 40px이며 더 작은 값은 40px로 보정한다. description이 있어도 행 높이는 같고 넘친 텍스트를 잘라 표시한다. 메뉴 가상화·복수 선택·그룹 가상화·무한 로딩은 제공하지 않는다.
 
+목록이 열린 채 입력칸에서 포커스가 나가면, 목록은 닫힐 때까지 보이던 후보를 그대로 둔다. 그래서 입력칸 아래의 버튼을 누르면 후보가 아니라 그 버튼이 눌린다.
+
 서버 검색에는 filterMode="external"로 서버가 필터링한 items를 전달한다. inputValue/onInputValueChange로 검색어를 제어하고 loading/error/onRetry로 조회 상태를 표시한다. 현재 선택이 후보에 없으면 같은 value의 selectedOption으로 label을 제공한다. DDS는 조회·권한·debounce를 수행하지 않는다. 제품의 데이터 계층에서 AbortController나 요청 세대로 이전 응답이 최신 검색을 덮지 못하게 한다. loading/empty/error는 선택된 값으로 취급하지 않는다.
 
 선택한 뒤 검색어를 바꿨다가 후보 확정 없이 벗어나면 기존 선택 label로 돌아간다. 단순 타이핑은 선택 완료가 아니며, clear는 선택값과 검색어를 비운다. name/form/required를 지원하고 제출값은 표시 label이 아니라 선택 ID다. required 검증 실패는 보이는 컨트롤에 초점을 준다.

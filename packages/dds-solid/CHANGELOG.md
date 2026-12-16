@@ -1,5 +1,14 @@
 # @devslab/dds-solid
 
+## 0.38.2
+
+### Patch Changes
+
+- 86e63a9: Combobox and TimePicker keep the rows of an open list when focus leaves the text box, until the list closes. Restoring the label used to unfilter the list while it was still open, so it grew under the pointer: a press on a button below the field ended on an option, the button's click never fired, and inside a dialog the list stayed open over the dialog's buttons.
+  - @devslab/dds-tokens@0.38.2
+  - @devslab/dds-css@0.38.2
+  - @devslab/dds-icons@0.38.2
+
 ## 0.38.1
 
 ### Patch Changes

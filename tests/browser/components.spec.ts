@@ -916,6 +916,82 @@ test.describe(`${framework} TimePicker`, () => {
     await expect(modal).toBeHidden();
     await expect(opener).toBeFocused();
   });
+  // Leaving the field restores its label, which unfilters the list. A list
+  // that stayed open would grow under the pointer between pointerdown and
+  // pointerup, so the click meant for the button below lands on an option.
+  test("a button under the field gets its click after a typed time, and the list closes", async ({
+    page,
+  }) => {
+    const root = picker(page, "Blur time"),
+      input = root.getByRole("combobox"),
+      list = page.locator('.dds-choice-content[data-state="open"]'),
+      after = page.getByRole("button", { name: "After time", exact: true });
+    // Room below the field, so the list opens downward over the button.
+    await input.evaluate((element) => element.scrollIntoView({ block: "start" }));
+    await input.click();
+    await input.pressSequentially("1111", { delay: 20 });
+    await expect(list.getByRole("option")).toHaveText(["11:11"]);
+    await after.click();
+    await expect(page.getByLabel("After time clicks", { exact: true })).toHaveText("1");
+    await expect(page.getByLabel("Blur time value", { exact: true })).toHaveText("11:11");
+    await expect(input).toHaveValue("11:11");
+    await expect(list).toHaveCount(0);
+    // Closing the list must not pull focus back into the field a frame later.
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
+    await expect(after).toBeFocused();
+  });
+  test("Tab after a typed time commits it, closes the list and leaves focus on the next control", async ({
+    page,
+  }) => {
+    const input = picker(page, "Blur time").getByRole("combobox"),
+      list = page.locator('.dds-choice-content[data-state="open"]'),
+      after = page.getByRole("button", { name: "After time", exact: true });
+    await input.evaluate((element) => element.scrollIntoView({ block: "start" }));
+    await input.click();
+    await input.pressSequentially("1111", { delay: 20 });
+    await expect(list.getByRole("option")).toHaveText(["11:11"]);
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Blur time value", { exact: true })).toHaveText("11:11");
+    await expect(list).toHaveCount(0);
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
+    await expect(after).toBeFocused();
+  });
+  test("inside a modal a button under the field gets its click after a typed time", async ({
+    page,
+  }) => {
+    const opener = page.getByRole("button", { name: "Open dialog", exact: true });
+    await opener.click();
+    const modal = page.getByRole("dialog", { name: "Parent dialog", exact: true });
+    await expect(modal).toBeVisible();
+    const input = picker(page, "Dialog time").getByRole("combobox"),
+      list = page.locator('.dds-choice-content[data-state="open"]');
+    await input.click();
+    await input.pressSequentially("1111", { delay: 20 });
+    await expect(list.getByRole("option")).toHaveText(["11:11"]);
+    await modal.getByRole("button", { name: "Close dialog", exact: true }).click();
+    await expect(modal).toBeHidden();
+    await expect(list).toHaveCount(0);
+    await opener.click();
+    await expect(picker(page, "Dialog time").getByRole("combobox")).toHaveValue("11:11");
+  });
+  test("a mouse click on a filtered option still picks it", async ({ page }) => {
+    const root = picker(page, "Blur time"),
+      input = root.getByRole("combobox"),
+      list = page.locator('.dds-choice-content[data-state="open"]');
+    await input.evaluate((element) => element.scrollIntoView({ block: "start" }));
+    await input.click();
+    await input.pressSequentially("10", { delay: 20 });
+    await expect(list.getByRole("option")).toHaveCount(6);
+    await list.getByRole("option", { name: "10:30", exact: true }).click();
+    await expect(page.getByLabel("Blur time value", { exact: true })).toHaveText("10:30");
+    await expect(input).toHaveValue("10:30");
+    await expect(list).toHaveCount(0);
+    await expect(page.getByLabel("After time clicks", { exact: true })).toHaveText("0");
+  });
 });
 
 // Solid-only until React parity lands (DDS 0.24 adds these to dds-solid first).
