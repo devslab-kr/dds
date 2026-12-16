@@ -7,6 +7,7 @@
   "sideEffects": [
     "./styles.css",
     "./site-sections.css",
+    "./site-legal.css",
     "./fonts.css",
     "./fonts-atomic.css"
   ],
@@ -25,10 +26,13 @@
     "flags",
     "fonts",
     "src/core",
+    "src/vue",
+    "src/svelte",
     "src/tanstack-start.mjs",
     "src/tanstack-start.d.mts",
     "styles.css",
     "site-sections.css",
+    "site-legal.css",
     "fonts.css",
     "README.md",
     "README.ko.md",
@@ -77,12 +81,27 @@
     },
     "./styles.css": "./styles.css",
     "./site-sections.css": "./site-sections.css",
+    "./site-legal.css": "./site-legal.css",
     "./fonts.css": "./fonts.css",
     "./fonts/*": "./fonts/*",
     "./fonts-atomic.css": "./fonts-atomic.css",
     "./fonts": {
       "types": "./src/core/fonts.d.mts",
       "import": "./src/core/fonts.mjs"
+    },
+    "./policy-links": {
+      "types": "./src/core/policy-links.d.mts",
+      "import": "./src/core/policy-links.mjs"
+    },
+    "./vue": {
+      "types": "./src/vue/index.d.mts",
+      "import": "./src/vue/index.mjs",
+      "default": "./src/vue/index.mjs"
+    },
+    "./svelte": {
+      "types": "./src/svelte/index.d.mts",
+      "svelte": "./src/svelte/index.mjs",
+      "default": "./src/svelte/index.mjs"
     }
   },
   "scripts": {
@@ -100,7 +119,9 @@
     "@tanstack/solid-router": "^1.170.30",
     "@tanstack/solid-start": "^1.168.47",
     "solid-js": "^1.9.19",
-    "react": "^18.3.0 || ^19.0.0"
+    "react": "^18.3.0 || ^19.0.0",
+    "vue": "^3.5.0",
+    "svelte": "^5.46.4"
   },
   "peerDependenciesMeta": {
     "@tanstack/solid-router": {
@@ -113,6 +134,12 @@
       "optional": true
     },
     "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    },
+    "svelte": {
       "optional": true
     }
   },

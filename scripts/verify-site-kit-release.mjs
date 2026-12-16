@@ -146,6 +146,17 @@ async function verifyDeclaredExports(installedRoot, manifest) {
       "const [file, jsdom] = process.argv.slice(2);",
       "// A browser build may touch the document as it loads (Solid's delegateEvents does).",
       'if (jsdom) { const { JSDOM } = createRequire(import.meta.url)(jsdom); const { window } = new JSDOM(""); Object.assign(globalThis, { window, document: window.document }); }',
+
+      // A Svelte consumer compiles the packaged source. Probe that same source in SSR mode.
+      'if (file.replaceAll(String.fromCharCode(92), "/").includes("/src/svelte/")) {',
+      '  const { registerHooks } = await import("node:module");',
+      '  const { compile } = await import("svelte/compiler");',
+      '  const { readFileSync } = await import("node:fs");',
+      '  registerHooks({ load(url, context, next) {',
+      '    if (!url.endsWith(".svelte")) return next(url, context);',
+      '    return { format: "module", shortCircuit: true, source: compile(readFileSync(new URL(url), "utf8"), { filename: url, generate: "server" }).js.code };',
+      '  } });',
+      '}',
       "const namespace = await import(pathToFileURL(file).href);",
       "const names = Object.keys(namespace);",
       "console.log(JSON.stringify({ defined: names.filter((name) => namespace[name] !== undefined), undefined: names.filter((name) => namespace[name] === undefined) }));",
@@ -224,11 +235,14 @@ try {
   assert.match(bundle, /from\s+["']@devslab\/dds-solid["']/, "site-kit must externalize dds-solid");
   publishDryRun(siteKitTarball, packageRoot);
   await writeFile(join(temp, "package.json"), JSON.stringify({ private: true, type: "module" }), "utf8");
-  // Both frameworks are optional peers (D-045): a product installs the one it
-  // renders with. This consumer installs both, at the versions the kit is
+  // The frameworks are optional peers. A product installs the one it
+  // renders with. This consumer installs all, at the versions the kit is
   // tested against, so every entry point can be imported.
   const kitManifest = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8"));
-  const frameworks = ["solid-js", "react"].map((name) => `${name}@${kitManifest.devDependencies[name]}`);
+
+  const workspaceManifest = JSON.parse(await readFile(join(workspace, "package.json"), "utf8"));
+  const frameworks = ["solid-js", "react", "svelte", "vue"].map((name) =>
+    name + "@" + (kitManifest.devDependencies[name] ?? workspaceManifest.devDependencies[name]));
   run(["install", "--ignore-scripts", "--no-audit", "--no-fund", ...tarballs, ...frameworks], temp);
   const installedRoot = join(temp, "node_modules", "@devslab", "site-kit");
   const manifest = JSON.parse(await readFile(join(installedRoot, "package.json"), "utf8"));
@@ -241,7 +255,10 @@ try {
     "src/core/flags.mjs", "src/core/flags.d.mts",
     "src/core/gtm.mjs", "src/core/gtm.d.mts", "src/core/consent.mjs", "src/core/consent.d.mts",
     "src/tanstack-start.mjs", "src/tanstack-start.d.mts",
-    "styles.css", "site-sections.css", "flags/LICENSE-flag-icons.txt",
+    "styles.css", "site-sections.css", "site-legal.css", "flags/LICENSE-flag-icons.txt",
+    "src/core/policy-links.mjs", "src/core/policy-links.d.mts",
+    "src/svelte/index.mjs", "src/svelte/index.d.mts", "src/svelte/PolicyLinks.svelte",
+    "src/vue/index.mjs", "src/vue/index.d.mts",
     "src/core/fonts.mjs", "src/core/fonts.d.mts", "fonts.css", "fonts/manifest.json",
   ]) {
     await access(join(installedRoot, path));

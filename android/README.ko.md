@@ -18,16 +18,8 @@
 
 ```kotlin
 dependencies {
-    implementation("kr.devslab:dds-compose:0.6.0") // dds-android-tokens를 함께 가져온다
-}
-```
-
-0.7.0에서 화면 틀(가이드 §13)과 `dds-compose-testing` 꾸러미가, 0.8.0에서 `DdsSegmentedControl`(가이드 §12)이 생겼다.
-
-```kotlin
-dependencies {
-    implementation("kr.devslab:dds-compose:0.12.1")
-    androidTestImplementation("kr.devslab:dds-compose-testing:0.12.1")
+    implementation("kr.devslab:dds-compose:0.12.2") // dds-android-tokens를 함께 가져온다
+    androidTestImplementation("kr.devslab:dds-compose-testing:0.12.2")
 }
 ```
 
@@ -72,6 +64,34 @@ Maven Central에 올라가기 전에는 로컬 저장소에서 받는다.
 mavenLocal { content { includeGroup("kr.devslab") } }
 ```
 
+## 서비스별 약관 링크
+
+Android 8(API 26) 이상에서 앱이 `android.permission.INTERNET` 권한을 선언해야 한다.
+DDS가 권한을 추가하지 않는다. Admin에서 발행한 문서를 연결하려면 앱의 설정이나
+하단 영역에 있는 `DdsTheme` 안에 서비스 ID를 넣는다.
+
+```kotlin
+import kr.devslab.dds.compose.component.DdsPolicyLinks
+
+// DdsTheme 안에서
+DdsPolicyLinks(policyServiceId = "my-service")
+```
+
+앱 언어로 공개 링크를 조회한다. `locale = "ko"`처럼 언어를 지정할 수 있고
+`locale = null`이면 서비스 기본 언어를 쓴다. 앱이 다시 표시되거나 ID·언어가 바뀌면
+새로 조회한다. ID가 없으면 요청하지 않는다. 미발행·조회 실패 시 자동 링크만 비운다.
+앱에 이미 표시한 주소는 `existingHrefs`에 넣으면 중복되지 않는다.
+
+Admin의 문서 제목을 표시하고 개인정보처리방침은 굵게 강조한다. 탭하면 시스템 브라우저로
+공개 문서를 연다. 직접 열려면 `onOpen = { link -> openInCustomTab(link.href) }`처럼
+앱의 열기 함수를 연결한다. 목록 조회에는 쿠키·인증 정보·리디렉션을 사용하지 않는다.
+
+View 화면에서는 `kr.devslab.dds.compose.policy.loadPolicyLinks`를 생명주기에 맞춘
+코루틴에서 호출한다. `loadPolicyLinks("my-service", "ko")`는 각 문서의 `slug`,
+`label`, 검증한 Admin 주소 `href`, 실제 문서 언어 `locale`, 강조 여부 `emphasis`를 돌려준다.
+언어를 생략하면 서비스 기본 언어를 쓴다. ID나 언어가 바뀔 때는 이전 조회를 취소하고
+자동 링크만 지운 뒤 새 결과를 표시한다.
+
 ## 소셜 로그인 선택 UI
 
 `DdsSocialSignIn`은 앱이 연결한 제공자를 전달받아 순서대로 표시한다. 처음 세 수단은 화면에 표시하고 나머지는 ‘다른 로그인 방법’ 시트에서 고를 수 있다. 화면에 보일 개수를 바꾸려면 `primaryLimit`(1 이상)을 넘긴다. 앱은 각 버튼의 현지화된 문구를 지정한다. DDS가 제공자 로고를 표시하며 `DdsSignInMethod.icon`으로 앱의 에셋을 지정할 수 있다. 인증을 시작할 때 `onSelect`에서 선택한 제공자 ID를 받는다.
@@ -115,6 +135,7 @@ node scripts/generate-android-tokens.mjs
 
 ```bash
 ./gradlew testDebugUnitTest          # 단위 테스트
+./gradlew :dds-compose:testDebugUnitTest --tests 'kr.devslab.dds.compose.policy.PolicyLinksTest'
 ./gradlew :catalog:installDebug      # 확인용 앱
 ```
 

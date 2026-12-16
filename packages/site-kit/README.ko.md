@@ -71,9 +71,53 @@ export function LanguageSetting({ locale, onChange }) {
 
 `onLocaleChange`가 없으면 각 항목은 브라우저가 따라가는 평범한 링크다. 국기 변형은 일부러 `<details>` 디스클로저다: 하이드레이션 전에도, JavaScript 없이도 서버 HTML만으로 열리고 `hreflang` 링크가 동작하며, Solid 메뉴와 같은 마크업을 쓴다(D-045).
 
-법률 링크: `SiteFooter`의 `links`는 admin.devslab.kr(정책 v3) 기반의 제품 약관·개인정보처리방침 페이지를 가리키고, 개인정보처리방침에 `emphasis: true`(D-029). 공용 v3 클라이언트와 `PolicyDocument` 렌더러는 다음 단계다(D-045).
+### Admin에서 관리하는 정책 링크
+
+React와 Solid에서 기존 셸에 서비스 ID 한 개를 추가한다. ID는 Admin의 **정책 문서 → 서비스별 적용 → 관리**에서 복사한다. **자동 링크 켜기**를 선택한 뒤 공개할 문서를 검토하고 발행한다. 사이트별 문서 URL 등록은 필요 없다.
+
+```tsx
+<MarketingShell {...shellProps} policyServiceId="demo-service">
+  {children}
+</MarketingShell>
+```
+
+- 셸은 푸터에만 자동 링크를 추가한다. 독립적으로 쓰는 `SiteFooter`나 `SiteHeader`에도 같은 속성을 줄 수 있다. 푸터에 직접 지정한 ID가 셸보다 우선한다. 기존에 지정한 링크를 유지하고 주소가 같은 자동 링크는 한 번만 표시한다.
+- 브라우저에서 마운트한 뒤 현재 언어로 Admin의 공개 목록을 읽는다. 컴포넌트의 언어, 셸 헤더의 언어, HTML 문서 언어, 서비스 기본 언어 순으로 선택한다. 같은 사이트·언어의 동시 요청은 하나로 합친다. ID가 없으면 요청하지 않는다. 초안과 인증 정보는 전달하지 않는다.
+- 정책을 수정하고 발행하면 다음 조회에 반영된다. 연결을 끄거나 요청이 실패하면 직접 등록한 링크만 남는다. 자바스크립트 없이도 처음부터 링크가 필요하면 기존 `links`에 직접 지정한다. CSP를 사용하면 `connect-src`에서 `https://admin.devslab.kr`을 허용한다.
+- 공개본은 Admin의 공통 읽기 화면에서 열린다. 자체 페이지의 `LegalLayout`도 같은 `site-legal.css`를 사용한다. 섹션을 `<section><h2>…</h2><p>…</p></section>`으로 구성하면 제목, 구분선, 문단, 목록, 링크 및 인쇄 스타일이 적용된다. 기존 링크는 URL이 다르면 유지되므로 전환 후 같은 문서로 가는 중복 메뉴를 확인한다.
 
 React 진입점에 아직 없는 것: `ConsentBanner`(포커스를 가두는 대화상자가 필요)와 `RequestAccessForm`.
+
+Vue 3과 Svelte 5에서는 기존 목록에 `PolicyLinks`를 넣는다. 기존 헤더나 푸터는 제품이 계속 관리한다.
+
+```vue
+<script setup>
+import { PolicyLinks } from "@devslab/site-kit/vue";
+</script>
+<template>
+  <ul class="site-footer__links"><PolicyLinks policy-service-id="demo-service" /></ul>
+</template>
+```
+
+```svelte
+<script>
+  import { PolicyLinks } from "@devslab/site-kit/svelte";
+</script>
+<ul class="site-footer__links"><PolicyLinks policyServiceId="demo-service" /></ul>
+```
+
+일반 HTML과 Ionic은 기존 목록에 연결하고 페이지를 제거할 때 반환된 함수를 호출한다.
+
+```js
+import { mountPolicyLinks } from "@devslab/site-kit/policy-links";
+
+const disconnect = mountPolicyLinks(document.querySelector("#policy-list"), "demo-service");
+// 화면이 사라질 때 disconnect() 호출
+```
+
+`loadPolicyLinks(serviceId, locale)`는 웹 및 React Native 런타임에서 공개 링크 데이터를 반환한다. React Native에서 앱의 언어를 명시하고 자체 네이티브 링크 컴포넌트로 렌더링한다. `observePolicyLinks`는 결과가 바뀔 때 콜백을 호출하고 구독 해제 함수를 반환한다. 일반적인 서버 렌더링에서는 네트워크 호출 없이 빈 결과를 반환한다. 각 어댑터는 필요한 프레임워크만 불러온다. Android Kotlin·Compose에서는 Android 패키지의 `DdsPolicyLinks`를 사용한다.
+
+새 본문 서식은 `LegalLayout`에서만 활성화된다. 독립 HTML에서는 `@devslab/site-kit/site-legal.css`와 DDS 토큰을 불러오고 `<article class="site-legal" data-dds-policy="document">` 안에 일반 섹션을 배치한다. 전역 요소와 마커가 없는 기존 문서는 이 서식의 대상에서 제외된다.
 
 ## 헤더·푸터 옵션
 
