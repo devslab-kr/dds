@@ -1,5 +1,13 @@
 # @devslab/dds-solid
 
+## 0.38.0
+
+### Patch Changes
+
+- @devslab/dds-tokens@0.38.0
+- @devslab/dds-css@0.38.0
+- @devslab/dds-icons@0.38.0
+
 ## 0.37.2
 
 ### Patch Changes
