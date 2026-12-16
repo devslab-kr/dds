@@ -248,7 +248,6 @@ const FOCUS_GAP_ALLOWED = new Set([
   ".dds-check__input:focus-visible", // 18px glyph box: flush reads as "heavier box"
   ".dds-switch__input:focus-visible", // grey off track ≈ focus grey: flush merges
   ".dds-table__sort:focus-visible", // borderless, zero-padding header label
-  ".site-footer__langs-trigger:focus-visible", // inline footer text
   ".site-consent__link:focus-visible, .site-consent-trigger:focus-visible", // inline text links
 ]);
 
@@ -290,6 +289,9 @@ test("focus rings never leave a gap outside a bordered or filled control (D-047)
   // Every allowed gap must still exist, so the list cannot rot into a blanket pass.
   for (const selector of FOCUS_GAP_ALLOWED)
     assert.ok(rules.some((rule) => rule.selector === selector), `${selector} is allow-listed but no longer found`);
+  for (const trigger of [".site-footer__langs-trigger:focus-visible", ".site-locale-flag__trigger:focus-visible"]) {
+    assert.equal(rules.find(rule => rule.selector === trigger)?.offset, "var(--dds-focus-offset)", `${trigger} uses the flush menu focus token`);
+  }
   const buttons = rules.filter((rule) => /\.dds-(?:btn|iconbtn|chip):focus-visible$/.test(rule.selector));
   assert.equal(buttons.length, 3);
   for (const rule of buttons) assert.equal(rule.offset, "var(--dds-focus-offset)", `${rule.selector} must sit flush`);

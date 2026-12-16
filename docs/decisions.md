@@ -537,7 +537,8 @@ secondary 버튼은 테두리가 더 옅게 보인다.
 - **붙임(0):** `.dds-btn`(4종×3크기), `.dds-iconbtn`, `.dds-chip`,
   `.dds-top-nav__trigger/__item`, `.dds-console-rail__item/__group-toggle`,
   달력 팝업 안 초점(`.dds-date-picker-content :focus-visible` — 맞닿은 칸과
-  선택 칸의 면), site-kit `.site-locale-flag__trigger`.
+  선택 칸의 면), site-kit `.site-locale-flag__trigger`와 `.site-footer__langs-trigger`.
+  푸터의 언어 선택은 드롭다운을 여는 컨트롤이므로 일반 링크와 구분한다.
 - **테두리도 초점색:** 면이 없는 테두리 컨트롤(버튼 secondary·ghost·변형 없음,
   아이콘 버튼 전 변형, 칩 — 선택 칩 포함)은 초점 동안 자기 1px 테두리도
   `color.border.focus`로 칠한다. 붙이기만 하면 연회색 테두리가 진한 링 안쪽에
@@ -551,7 +552,7 @@ secondary 버튼은 테두리가 더 옅게 보인다.
   체크 상태와 같은 신호가 됨), 스위치(끔 상태 트랙 회색이 초점 회색과 가까워
   붙이면 트랙이 커진 것처럼 합쳐짐), `.dds-table__sort`(테두리·패딩 없는
   머리글 라벨 — 붙이면 글자에 닿고, 겹칠 가장자리가 없음), site-kit
-  `.site-footer__langs-trigger`·`.site-consent__link`·`.site-consent-trigger`
+  `.site-consent__link`·`.site-consent-trigger`
   (인라인 텍스트 링크).
 
 **검증.** `tests/foundation-contracts.test.mjs`가 dds-css·site-kit·
