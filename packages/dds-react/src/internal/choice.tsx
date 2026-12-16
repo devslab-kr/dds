@@ -154,6 +154,28 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
   // The rows shown when the field lost focus with the list open (see onBlur).
   const [held, setHeld] = useState<ChoiceOption[] | null>(null);
   if (held && !open) setHeld(null);
+  const openRef = useRef(open);
+  openRef.current = open;
+  /** Closes the list after a press elsewhere has finished, unless focus came back to it. */
+  const closeAfterLeaving = (field: Element | null) => {
+    const settle = () =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const now = document.activeElement;
+          if (!openRef.current || field?.contains(now) || now?.closest(".dds-choice-content"))
+            return;
+          setOpen(false);
+        }),
+      );
+    // A pointer press is still down when the field blurs: wait for its click to land.
+    const release = () => {
+      document.removeEventListener("pointerup", release, true);
+      settle();
+    };
+    document.addEventListener("pointerup", release, true);
+    // Keyboard moves have no pointerup; this also covers a pointerup that never comes.
+    setTimeout(release, 400);
+  };
   const filtered = useMemo(
     () =>
       props.searchable &&
@@ -373,9 +395,14 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
               // Restoring the label below unfilters the list. While it is open, keep
               // the rows on screen: a list that grew under the pointer would take the
               // pointerup meant for the control pressed below, and Ark's outside-press
-              // check would see the press inside the list and leave it open. Ark then
-              // closes the list without pulling focus back; closing it here would.
+              // check would see the press inside the list and leave it open.
               if (open) setHeld(items);
+              // Ark's outside-press check alone missed a press on another control on slower
+              // machines, leaving the list open over it. Once that press is over, close the
+              // list if focus is still outside the field and the list. Closing during the press
+              // would pull focus back into the field and the control would lose its click.
+              const field = event.currentTarget.closest('[data-scope="combobox"][data-part="root"]');
+              if (open) closeAfterLeaving(field);
               if (props.commitDraft) {
                 // The DOM holds the latest keystroke; Ark's input state may still be queued.
                 consumedOnBlur.current = event.currentTarget.value;
