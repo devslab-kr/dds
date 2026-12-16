@@ -1,5 +1,12 @@
 # @devslab/dds-table
 
+## 0.38.3
+
+### Patch Changes
+
+- @devslab/dds-tokens@0.38.3
+- @devslab/dds-css@0.38.3
+
 ## 0.38.2
 
 ### Patch Changes

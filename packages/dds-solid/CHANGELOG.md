@@ -1,5 +1,14 @@
 # @devslab/dds-solid
 
+## 0.38.3
+
+### Patch Changes
+
+- 93eb9ed: Restore the accessible name of server-rendered Solid Field controls. Labels now target the input or select before and after hydration, including fields with a custom ID.
+  - @devslab/dds-tokens@0.38.3
+  - @devslab/dds-css@0.38.3
+  - @devslab/dds-icons@0.38.3
+
 ## 0.38.2
 
 ### Patch Changes
