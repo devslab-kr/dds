@@ -148,15 +148,18 @@ describe("native control behavior", () => {
     const host = document.body.appendChild(document.createElement("div"));
     dispose = render(() => <>
       <IconButton aria-label="Open settings"><Icon name="tool" /></IconButton>
-      <Field label="Country" helpText="Choose one" error="Required" required>{(control) => (
+      <Field id="country" label="Country" helpText="Choose one" error="Required" required>{(control) => (
         <Select {...control}><option>Korea</option></Select>
       )}</Field>
     </>, host);
     expect(host.querySelector("button")?.getAttribute("aria-label")).toBe("Open settings");
     expect(host.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
     const select = host.querySelector("select")!;
+    expect(select.id).toBe("country");
+    expect(host.querySelector("label")?.control).toBe(select);
     expect(select.getAttribute("aria-invalid")).toBe("true");
-    expect(select.getAttribute("aria-describedby")).toContain("error");
+    const descriptions = select.getAttribute("aria-describedby")!.split(" ");
+    expect(descriptions.map(id => document.getElementById(id)?.textContent)).toEqual(["Choose one", "Required"]);
   });
 
   for (const [name, Control] of [["Checkbox", Checkbox], ["Radio", Radio], ["Switch", Switch]] as const) {

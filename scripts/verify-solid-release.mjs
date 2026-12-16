@@ -260,6 +260,11 @@ const { createComponent } = await import("solid-js");
 const { App, NativeSectionApp, events } = await import("./ark-client-app.mjs");
 const host = document.querySelector("#root");
 const input = host.querySelector('input[name="agree"]');
+const country = host.querySelector('select[name="country"]');
+if (!sectionMode) {
+  assert.ok(country, "Missing server-rendered country field");
+  assert.equal(country.labels[0]?.textContent, "Country", "Server label must target the select");
+}
 const section = host.querySelector('section[role="dialog"]');
 const title = host.querySelector('#native-section-title');
 const action = section?.querySelector("button");
@@ -276,6 +281,8 @@ if (sectionMode) {
   assert.equal(section.id, "native-section");
   assert.equal(section.getAttribute("aria-labelledby"), "native-section-title");
 } else {
+assert.equal(host.querySelector('select[name="country"]'), country, "Hydration replaced the country field");
+assert.equal(country.labels[0]?.textContent, "Country", "Hydration broke the field label");
 assert.equal(host.querySelector('input[name="agree"]'), input, "Hydration replaced the server input");
 assert.equal(input.checked, true);
 input.click();

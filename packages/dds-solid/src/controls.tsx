@@ -87,8 +87,19 @@ export function Field(props: FieldProps) {
     "aria-required": props.required ? "true" : undefined,
   });
   return (
-    <ArkField.Root id={id()} required={props.required ?? false} invalid={Boolean(props.error)} ids={{ control: `${id()}-root`, helperText: `${id()}-help`, errorText: `${id()}-error` }} class={classes("dds-field", props.error ? "dds-field--error" : undefined, props.class)}>
-      <ArkField.Label class="dds-field__label" for={id()}>{props.label}{props.required && <span aria-hidden="true"> *</span>}</ArkField.Label>
+    <ArkField.Root
+      id={id()}
+      required={props.required ?? false}
+      invalid={Boolean(props.error)}
+      ids={{
+        root: `${id()}-root`,
+        control: id(),
+        helperText: `${id()}-help`,
+        errorText: `${id()}-error`,
+      }}
+      class={classes("dds-field", props.error ? "dds-field--error" : undefined, props.class)}
+    >
+      <ArkField.Label class="dds-field__label">{props.label}{props.required && <span aria-hidden="true"> *</span>}</ArkField.Label>
       {typeof props.children === "function" ? props.children(control()) : props.children}
       {props.helpText && <ArkField.HelperText class="dds-field__help">{props.helpText}</ArkField.HelperText>}
       {props.error && <ArkField.ErrorText class="dds-field__error" role="alert">{props.error}</ArkField.ErrorText>}
