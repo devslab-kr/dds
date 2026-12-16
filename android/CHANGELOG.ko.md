@@ -5,6 +5,12 @@
 `kr.devslab:dds-android-tokens`, `kr.devslab:dds-compose`, 그리고 0.7.0부터 `kr.devslab:dds-compose-testing`은 한 버전을 쓰고, 웹 패키지와는
 버전이 따로다(D-048). 릴리스는 `android-v<버전>` 태그로 낸다.
 
+## 0.12.2 — 2026-12-16
+
+- `dds-compose`에 서비스별 공개 약관을 보여주는 `DdsPolicyLinks`와 Kotlin·View용
+  `loadPolicyLinks`를 추가했다. 앱이 서비스 ID를 지정한 경우에만 조회한다.
+  개인정보처리방침을 강조하고 앱의 기존 링크를 유지한다. 새 권한이나 의존성은 없다.
+
 ## 0.12.1 — 2026-11-19
 
 **고침**

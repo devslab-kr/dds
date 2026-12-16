@@ -10,3 +10,11 @@ export function mergePolicyLinks<T extends { href: string }>(
   links: readonly T[],
   policies: readonly PolicyLink[],
 ): readonly (T | PolicyLink)[];
+
+export function observePolicyLinks(
+  serviceId: string | undefined, locale: string | undefined,
+  onChange: (links: readonly PolicyLink[]) => void,
+): () => void;
+export function mountPolicyLinks(
+  list: HTMLUListElement | HTMLOListElement, policyServiceId: string, locale?: string,
+): () => void;

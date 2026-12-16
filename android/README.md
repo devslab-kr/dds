@@ -18,16 +18,8 @@ Minimum Android 8 (API 26), compileSdk 36, Kotlin 2.2.20, Compose BOM 2026.01.00
 
 ```kotlin
 dependencies {
-    implementation("kr.devslab:dds-compose:0.6.0") // brings dds-android-tokens
-}
-```
-
-0.7.0 adds the screen frame (guide §13) and the `dds-compose-testing` artifact, and 0.8.0 `DdsSegmentedControl` (guide §12):
-
-```kotlin
-dependencies {
-    implementation("kr.devslab:dds-compose:0.12.1")
-    androidTestImplementation("kr.devslab:dds-compose-testing:0.12.1")
+    implementation("kr.devslab:dds-compose:0.12.2") // brings dds-android-tokens
+    androidTestImplementation("kr.devslab:dds-compose-testing:0.12.2")
 }
 ```
 
@@ -71,6 +63,36 @@ Until the packages are on Maven Central, install them from the local repository:
 // consumer settings.gradle.kts, first in the repository list
 mavenLocal { content { includeGroup("kr.devslab") } }
 ```
+
+## Published policy links
+
+For Android 8 (API 26) and later, declare `android.permission.INTERNET` in the
+app. DDS adds no permission. Place this component inside `DdsTheme` in a footer
+or settings screen and supply the service ID from Admin.
+
+```kotlin
+import kr.devslab.dds.compose.component.DdsPolicyLinks
+
+// Inside DdsTheme
+DdsPolicyLinks(policyServiceId = "my-service")
+```
+
+The component requests published links in the app language. Pass `locale = "ko"`
+to select a language or `locale = null` for the service default. It refreshes
+when the screen starts or the ID or locale changes. Omitting the ID skips the
+request. Unpublished services and failed requests leave the generated list empty.
+Keep your own links in place and pass their URLs as `existingHrefs` to avoid duplicates.
+
+Each link uses the published title with extra emphasis for the privacy policy.
+Tapping it opens the public document in the system browser. Pass a handler such as
+`onOpen = { link -> openInCustomTab(link.href) }` to control navigation.
+The list request uses no cookies or credentials and follows no redirects.
+
+For Views, call `kr.devslab.dds.compose.policy.loadPolicyLinks` from a lifecycle-aware
+coroutine. `loadPolicyLinks("my-service", "ko")` returns each document's `slug`,
+`label`, validated Admin `href`, actual document `locale` and `emphasis` flag.
+Omit the locale to use the service default. When switching services or languages,
+cancel the previous request and clear the generated links before displaying the new list.
 
 ## Social sign-in options
 
@@ -121,6 +143,7 @@ in `packages/site-kit/fonts` (Pretendard 400, 500, 600, 700; Geist Mono 400, 500
 
 ```bash
 ./gradlew testDebugUnitTest          # unit tests
+./gradlew :dds-compose:testDebugUnitTest --tests 'kr.devslab.dds.compose.policy.PolicyLinksTest'
 ./gradlew :catalog:installDebug      # the catalog app
 ```
 

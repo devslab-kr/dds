@@ -5,7 +5,7 @@ import { LocaleMenu, type LocaleMenuProps, type LocaleMenuVariant } from "./loca
 import { ConsentSettingsButton } from "./consent";
 import type { ConsentManager } from "../core/consent.mjs";
 import { FAMILY_LOCALES, type LocaleRegistry, type SiteLocale } from "../core/locales.mjs";
-import { loadPolicyLinks, mergePolicyLinks, type PolicyLink } from "../core/policy-links.mjs";
+import { observePolicyLinks, mergePolicyLinks, type PolicyLink } from "../core/policy-links.mjs";
 import type { LocaleState, SiteBrand, SiteLink, SiteMessages, ThemePreference } from "./types";
 
 export type { LocaleMenuProps };
@@ -99,25 +99,7 @@ function createPolicyNavigation(
 ) {
   const [policies, setPolicies] = createSignal<readonly PolicyLink[]>([]);
   createEffect(() => {
-    const id = serviceId();
-    setPolicies([]);
-    if (!id) return;
-    const preferred = locale();
-    let generation = 0;
-    const load = () => {
-      const current = ++generation;
-      setPolicies([]);
-      void loadPolicyLinks(id, preferred || document.documentElement.lang || undefined).then((links) => {
-        if (current === generation) setPolicies(links);
-      });
-    };
-    load();
-    const observer = !preferred && typeof MutationObserver !== "undefined" ? new MutationObserver(load) : undefined;
-    observer?.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
-    onCleanup(() => {
-      generation++;
-      observer?.disconnect();
-    });
+    onCleanup(observePolicyLinks(serviceId(), locale(), links => setPolicies(links)));
   });
   return () => mergePolicyLinks(manual(), policies());
 }

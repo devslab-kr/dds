@@ -88,6 +88,37 @@ Add one service ID to the existing React or Solid shell. In Admin, open the poli
 
 Not in the React entry yet: `ConsentBanner` (it needs a focus-trapping dialog) and `RequestAccessForm`.
 
+For Vue 3 or Svelte 5, add `PolicyLinks` to an existing navigation or footer list. The product keeps its existing chrome.
+
+```vue
+<script setup>
+import { PolicyLinks } from "@devslab/site-kit/vue";
+</script>
+<template>
+  <ul class="site-footer__links"><PolicyLinks policy-service-id="demo-service" /></ul>
+</template>
+```
+
+```svelte
+<script>
+  import { PolicyLinks } from "@devslab/site-kit/svelte";
+</script>
+<ul class="site-footer__links"><PolicyLinks policyServiceId="demo-service" /></ul>
+```
+
+For plain HTML or Ionic, mount the links on the existing list. Call the returned function when the page unmounts.
+
+```js
+import { mountPolicyLinks } from "@devslab/site-kit/policy-links";
+
+const disconnect = mountPolicyLinks(document.querySelector("#policy-list"), "demo-service");
+// Call disconnect() on teardown.
+```
+
+Use `loadPolicyLinks(serviceId, locale)` for published link data in web and React Native clients. On React Native supply the app locale and render the links using native controls. `observePolicyLinks` delivers results through a callback and returns an unsubscribe function. Server renders return an empty list without requesting data. Each framework entry loads only its own runtime. For Kotlin and Compose use the Android package's `DdsPolicyLinks`.
+
+`LegalLayout` opts into the new typography. In standalone HTML load `@devslab/site-kit/site-legal.css` and DDS tokens, then place plain sections inside `<article class="site-legal" data-dds-policy="document">`. Unmarked articles and surrounding product elements retain their own styles.
+
 ## Header and footer options
 
 For a single-language product, and for a footer that has to print business details (D-029). The props are optional; a product that passes none of them gets the same markup. A few defaults apply to every product (listed after the options).

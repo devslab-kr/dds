@@ -6,7 +6,7 @@ import { hrefFor } from "./locale-state";
 import { Button, Icon, IconButton } from "./primitives";
 import type { ConsentManager } from "@devslab/site-kit";
 import { FAMILY_LOCALES } from "../core/locales.mjs";
-import { loadPolicyLinks, mergePolicyLinks, type PolicyLink } from "../core/policy-links.mjs";
+import { observePolicyLinks, mergePolicyLinks, type PolicyLink } from "../core/policy-links.mjs";
 import type { LocaleList, LocaleState, SiteBrand, SiteLink, SiteMessages, ThemePreference } from "./types";
 
 export type { LocaleMenuProps };
@@ -100,24 +100,9 @@ function usePolicyLinks(serviceId?: string, locale?: string): readonly PolicyLin
     locale: string | undefined;
     links: readonly PolicyLink[];
   } | null>(null);
-  useEffect(() => {
-    if (!serviceId) {
-      setResult(null);
-      return;
-    }
-    let sequence = 0;
-    const refresh = () => {
-      const current = ++sequence;
-      setResult(null);
-      void loadPolicyLinks(serviceId, locale || document.documentElement.lang || undefined).then((links) => {
-        if (current === sequence) setResult({ serviceId, locale, links });
-      });
-    };
-    refresh();
-    const observer = !locale && typeof MutationObserver !== "undefined" ? new MutationObserver(refresh) : null;
-    observer?.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
-    return () => { sequence++; observer?.disconnect(); };
-  }, [serviceId, locale]);
+  useEffect(() => observePolicyLinks(serviceId, locale, (links) => {
+    setResult(serviceId && links.length ? { serviceId, locale, links } : null);
+  }), [serviceId, locale]);
   return result && result.serviceId === serviceId && result.locale === locale ? result.links : [];
 }
 

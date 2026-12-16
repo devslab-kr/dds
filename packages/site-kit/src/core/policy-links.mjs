@@ -52,7 +52,7 @@ async function requestLinks(url, id, locale) {
 
 // Only browser mounts request a manifest. Share pending reads, never persist published links.
 export async function loadPolicyLinks(serviceId, locale) {
-  if (typeof window === "undefined" || typeof serviceId !== "string" || serviceId.length > 64 ||
+  if ((typeof window === "undefined" && globalThis.navigator?.product !== "ReactNative") || typeof serviceId !== "string" || serviceId.length > 64 ||
       !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(serviceId)) return [];
   const requested = language(locale);
   const url = origin + "/api/public/policies/v4/services/" + serviceId + "/links" +
@@ -69,4 +69,52 @@ export function mergePolicyLinks(links, policies) {
   if (!policies.length) return links;
   const seen = new Set(links.map((link) => link.href));
   return [...links, ...policies.filter((link) => !seen.has(link.href))];
+}
+
+/** Subscribe to one site's published links. Supply a locale or follow <html lang>. */
+export function observePolicyLinks(serviceId, locale, onChange) {
+  let generation = 0;
+  let disposed = false;
+  const root = typeof document !== "undefined" ? document.documentElement : null;
+  function load() {
+    if (disposed) return;
+    const current = ++generation;
+    onChange([]);
+    if (!serviceId) return;
+    void loadPolicyLinks(serviceId, locale || root?.lang || undefined).then((links) => {
+      if (!disposed && current === generation) onChange(links);
+    });
+  }
+  load();
+  const observer = serviceId && !locale && root && typeof MutationObserver !== "undefined"
+    ? new MutationObserver(load) : null;
+  if (observer) observer.observe(root, { attributes: true, attributeFilter: ["lang"] });
+  return () => { disposed = true; observer?.disconnect(); };
+}
+
+/** Plain HTML / Ionic: append to a navigation list, retaining the product's own links. */
+export function mountPolicyLinks(list, policyServiceId, locale) {
+  const added = [];
+  function clear() {
+    for (const element of added) element.remove();
+    added.length = 0;
+  }
+  const stop = observePolicyLinks(policyServiceId, locale, links => {
+    clear();
+    const existing = new Set(Array.from(list.querySelectorAll("a[href]"), a => a.href));
+    for (const link of links) {
+      if (existing.has(link.href)) continue;
+      const item = list.ownerDocument.createElement("li");
+      const anchor = list.ownerDocument.createElement("a");
+      anchor.href = link.href;
+      anchor.hreflang = anchor.lang = link.locale;
+      anchor.dataset.ddsPolicyLink = link.slug;
+      if (link.emphasis) anchor.className = "site-link--emphasis";
+      anchor.textContent = link.label;
+      item.append(anchor);
+      list.append(item);
+      added.push(item);
+    }
+  });
+  return () => { stop(); clear(); };
 }

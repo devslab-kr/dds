@@ -565,6 +565,12 @@ importers:
       '@devslab/dds-solid':
         specifier: workspace:0.37.2
         version: link:../dds-solid
+      svelte:
+        specifier: ^5.46.4
+        version: 5.57.2
+      vue:
+        specifier: ^3.5.0
+        version: 3.5.39(typescript@7.0.2)
     devDependencies:
       '@tanstack/solid-router':
         specifier: 1.170.30

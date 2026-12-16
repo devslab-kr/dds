@@ -88,6 +88,37 @@ React와 Solid에서 기존 셸에 서비스 ID 한 개를 추가한다. ID는 A
 
 React 진입점에 아직 없는 것: `ConsentBanner`(포커스를 가두는 대화상자가 필요)와 `RequestAccessForm`.
 
+Vue 3과 Svelte 5에서는 기존 목록에 `PolicyLinks`를 넣는다. 기존 헤더나 푸터는 제품이 계속 관리한다.
+
+```vue
+<script setup>
+import { PolicyLinks } from "@devslab/site-kit/vue";
+</script>
+<template>
+  <ul class="site-footer__links"><PolicyLinks policy-service-id="demo-service" /></ul>
+</template>
+```
+
+```svelte
+<script>
+  import { PolicyLinks } from "@devslab/site-kit/svelte";
+</script>
+<ul class="site-footer__links"><PolicyLinks policyServiceId="demo-service" /></ul>
+```
+
+일반 HTML과 Ionic은 기존 목록에 연결하고 페이지를 제거할 때 반환된 함수를 호출한다.
+
+```js
+import { mountPolicyLinks } from "@devslab/site-kit/policy-links";
+
+const disconnect = mountPolicyLinks(document.querySelector("#policy-list"), "demo-service");
+// 화면이 사라질 때 disconnect() 호출
+```
+
+`loadPolicyLinks(serviceId, locale)`는 웹 및 React Native 런타임에서 공개 링크 데이터를 반환한다. React Native에서 앱의 언어를 명시하고 자체 네이티브 링크 컴포넌트로 렌더링한다. `observePolicyLinks`는 결과가 바뀔 때 콜백을 호출하고 구독 해제 함수를 반환한다. 일반적인 서버 렌더링에서는 네트워크 호출 없이 빈 결과를 반환한다. 각 어댑터는 필요한 프레임워크만 불러온다. Android Kotlin·Compose에서는 Android 패키지의 `DdsPolicyLinks`를 사용한다.
+
+새 본문 서식은 `LegalLayout`에서만 활성화된다. 독립 HTML에서는 `@devslab/site-kit/site-legal.css`와 DDS 토큰을 불러오고 `<article class="site-legal" data-dds-policy="document">` 안에 일반 섹션을 배치한다. 전역 요소와 마커가 없는 기존 문서는 이 서식의 대상에서 제외된다.
+
 ## 헤더·푸터 옵션
 
 한 언어만 쓰는 제품과, 사업자 정보를 바닥에 적어야 하는 제품을 위한 옵션(D-029). props는 모두 선택이고, 아무것도 넘기지 않는 제품은 전과 같은 마크업을 받는다. 다만 모든 제품에 적용되는 기본값 몇 가지가 있다(옵션 목록 뒤).
