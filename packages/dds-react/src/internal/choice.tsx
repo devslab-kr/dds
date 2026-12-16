@@ -165,6 +165,15 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
           if (!openRef.current || field?.contains(now) || now?.closest(".dds-choice-content"))
             return;
           setOpen(false);
+          // Closing can hand focus back to the field or drop it on the page; it belongs to
+          // the control that took it.
+          const keep = () => {
+            const lost = document.activeElement;
+            if (now instanceof HTMLElement && (!lost || lost === document.body || field?.contains(lost)))
+              now.focus({ preventScroll: true });
+          };
+          requestAnimationFrame(keep);
+          setTimeout(keep, 100);
         }),
       );
     // A pointer press is still down when the field blurs: wait for its click to land.
