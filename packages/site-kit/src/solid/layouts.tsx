@@ -1,12 +1,14 @@
 import { Button, type ButtonTone } from "@devslab/dds-solid";
 import { createMemo, type JSX } from "solid-js";
 
-import { SiteFooter, SiteHeader, type SiteFooterProps, type SiteHeaderProps } from "./chrome";
+import { FooterContent, SiteHeader, type SiteFooterProps, type SiteHeaderProps } from "./chrome";
 import type { SiteMessages } from "./types";
 
 export interface MarketingShellProps {
   header: SiteHeaderProps;
   footer: SiteFooterProps;
+  /** Footer default only. Opt into header policies separately via header.policyServiceId. */
+  policyServiceId?: string;
   messages: SiteMessages;
   children: JSX.Element;
   /** "bleed" removes the shell's max-width/inset from <main> — for pages composed from
@@ -27,7 +29,11 @@ export function MarketingShell(props: MarketingShellProps) {
   // exactly once per side, at the same point in the tree.
   const header = createMemo(() => props.header);
   const footer = createMemo(() => props.footer);
-  return <div class="site-shell"><SiteHeader {...header()} /><main id="main-content" class={mainClass()} tabIndex={-1}>{props.children}</main><SiteFooter {...footer()} /></div>;
+  return <div class="site-shell">
+    <SiteHeader {...header()} />
+    <main id="main-content" class={mainClass()} tabIndex={-1}>{props.children}</main>
+    <FooterContent {...footer()} defaultPolicyServiceId={props.policyServiceId} defaultPolicyLocale={header().locale?.locale} />
+  </div>;
 }
 
 export interface LegalLayoutProps {
@@ -38,7 +44,7 @@ export interface LegalLayoutProps {
 }
 
 export function LegalLayout(props: LegalLayoutProps) {
-  return <article class="site-legal"><header><h1>{props.title}</h1><p>{props.messages.updatedLabel}: <time datetime={props.updatedAt}>{props.updatedAt}</time></p></header>{props.children}</article>;
+  return <article class="site-legal" data-dds-policy="document"><header><h1>{props.title}</h1><p>{props.messages.updatedLabel}: <time datetime={props.updatedAt}>{props.updatedAt}</time></p></header>{props.children}</article>;
 }
 
 export interface StatusBannerProps {

@@ -1,0 +1,175 @@
+/* Explicit opt-in. Only document elements and the rich-text subtree participate.
+   The host owns the page inset, theme and sticky-header anchor offset. */
+.site-legal[data-dds-policy] {
+  container-type: inline-size;
+  min-inline-size: 0;
+  max-inline-size: 760px;
+  margin-inline: auto;
+  padding-block: var(--dds-space-40);
+  color: var(--dds-color-text-primary);
+  font-family: var(--dds-font-family-sans);
+  font-size: var(--dds-typo-body-1-font-size);
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+.site-legal[data-dds-policy]:lang(ko) { word-break: keep-all; }
+.site-legal[data-dds-policy] > header,
+.site-legal[data-dds-policy] > section:not([class]) {
+  display: block;
+  position: static;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.site-legal[data-dds-policy] > header {
+  padding-block-end: var(--dds-space-32);
+  border-block-end: 2px solid currentColor;
+}
+.site-legal[data-dds-policy] > h1,
+.site-legal[data-dds-policy] > header > :is(h1, .site-legal__title) {
+  margin: 0;
+  padding: 0;
+  font-family: inherit;
+  color: inherit;
+  font-size: 2.5rem;
+  font-size: clamp(1.75rem, 1rem + 3.2cqi, 2.5rem);
+  line-height: 1.24;
+  font-weight: 700;
+  letter-spacing: -.025em;
+  text-transform: none;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.site-legal[data-dds-policy] > header > :is(p:not([class]), .site-legal__summary, .site-legal__meta) {
+  margin: var(--dds-space-16) 0 0;
+  padding: 0;
+  color: var(--dds-color-text-secondary);
+  font: inherit;
+  font-size: var(--dds-typo-body-2-font-size);
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+.site-legal[data-dds-policy] > header > p.site-legal__summary {
+  font-size: var(--dds-typo-title-3-font-size);
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+.site-legal[data-dds-policy] > header > .site-legal__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--dds-space-8) var(--dds-space-16);
+}
+.site-legal[data-dds-policy] > header > p > time,
+.site-legal[data-dds-policy] > header > .site-legal__meta > span > time { white-space: nowrap; }
+.site-legal[data-dds-policy] > section:not([class]) { margin-block-start: var(--dds-space-40); }
+.site-legal[data-dds-policy] > section + section:not([class]) {
+  margin-block-start: calc(var(--dds-space-40) / 2);
+  padding-block-start: calc(var(--dds-space-40) / 2);
+  border-block-start: 1px solid var(--dds-color-border-default);
+}
+.site-legal[data-dds-policy] > h2,
+.site-legal[data-dds-policy] > section:not([class]) > :is(h2, .site-legal__heading) {
+  margin: 0 0 var(--dds-space-16);
+  padding: 0;
+  color: inherit;
+  font-family: inherit;
+  font-size: 1.375rem;
+  line-height: 1.42;
+  font-weight: 650;
+  letter-spacing: -.015em;
+  text-transform: none;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.site-legal[data-dds-policy] > h2 { margin-block-start: var(--dds-space-40); }
+
+/* Keep unrelated site navigation, controls and embedded widgets outside the prose rules.
+   Rich text contains only paragraphs, lists and approved inline marks. */
+.site-legal[data-dds-policy] > :is(p, ul, ol):not([class]),
+.site-legal[data-dds-policy] > section:not([class]) > :is(p, ul, ol):not([class]),
+.site-legal[data-dds-policy] > section:not([class]) > [data-policy-rich-content] :is(p, ul, ol),
+.site-legal[data-dds-policy] > :is(ul, ol):not([class]) li > p:not([class]),
+.site-legal[data-dds-policy] > section:not([class]) > :is(ul, ol):not([class]) li > p:not([class]),
+.site-legal[data-dds-policy] > :is(ul, ol):not([class]) li,
+.site-legal[data-dds-policy] > section:not([class]) > :is(ul:not([class]), ol:not([class]), [data-policy-rich-content]) li {
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.site-legal[data-dds-policy] > :is(p, ul, ol) + :is(p, ul, ol):not([class]),
+.site-legal[data-dds-policy] > section:not([class]) > :is(p, ul, ol) + :is(p, ul, ol):not([class]),
+.site-legal[data-dds-policy] > section:not([class]) > [data-policy-rich-content] > :is(p, ul, ol) + :is(p, ul, ol) {
+  margin-block-start: var(--dds-space-12);
+}
+.site-legal[data-dds-policy] > p:not([class]),
+.site-legal[data-dds-policy] > section:not([class]) > p:not([class]),
+.site-legal[data-dds-policy] > section:not([class]) > [data-policy-rich-content] p { white-space: pre-wrap; }
+.site-legal[data-dds-policy] > :is(ul, ol):not([class]),
+.site-legal[data-dds-policy] > section:not([class]) > :is(ul, ol):not([class]),
+.site-legal[data-dds-policy] > section:not([class]) > [data-policy-rich-content] :is(ul, ol) {
+  display: block;
+  padding-inline-start: var(--dds-space-24);
+}
+.site-legal[data-dds-policy] > :is(ul, ol):not([class]) li,
+.site-legal[data-dds-policy] > section:not([class]) > :is(ul:not([class]), ol:not([class]), [data-policy-rich-content]) li {
+  display: list-item;
+  list-style-position: outside;
+}
+.site-legal[data-dds-policy] > ul:not([class]),
+.site-legal[data-dds-policy] > section:not([class]) > ul:not([class]),
+.site-legal[data-dds-policy] > section:not([class]) > [data-policy-rich-content] ul,
+.site-legal[data-dds-policy] > ul:not([class]) > li,
+.site-legal[data-dds-policy] > section:not([class]) > ul:not([class]) > li,
+.site-legal[data-dds-policy] > section:not([class]) > [data-policy-rich-content] ul > li { list-style-type: disc; }
+.site-legal[data-dds-policy] > ol:not([class]),
+.site-legal[data-dds-policy] > section:not([class]) > ol:not([class]),
+.site-legal[data-dds-policy] > section:not([class]) > [data-policy-rich-content] ol,
+.site-legal[data-dds-policy] > ol:not([class]) > li,
+.site-legal[data-dds-policy] > section:not([class]) > ol:not([class]) > li,
+.site-legal[data-dds-policy] > section:not([class]) > [data-policy-rich-content] ol > li { list-style-type: decimal; }
+.site-legal[data-dds-policy] > :is(ul, ol):not([class]) li + li,
+.site-legal[data-dds-policy] > section:not([class]) > :is(ul:not([class]), ol:not([class]), [data-policy-rich-content]) li + li {
+  margin-block-start: var(--dds-space-8);
+}
+.site-legal[data-dds-policy] > :is(p, ul, ol):not([class]) a:not([class], [role]),
+.site-legal[data-dds-policy] > section:not([class]) > :is(p:not([class]), ul:not([class]), ol:not([class]), [data-policy-rich-content]) a:not([class], [role]) {
+  color: var(--dds-color-text-brand);
+  text-decoration: underline;
+  text-underline-offset: .18em;
+  word-break: normal;
+}
+.site-legal[data-dds-policy] > :is(p, ul, ol):not([class]) a:not([class], [role]):hover,
+.site-legal[data-dds-policy] > section:not([class]) > :is(p:not([class]), ul:not([class]), ol:not([class]), [data-policy-rich-content]) a:not([class], [role]):hover {
+  text-decoration-thickness: .12em;
+}
+.site-legal[data-dds-policy] > :is(p, ul, ol):not([class]) a:not([class], [role]):focus-visible,
+.site-legal[data-dds-policy] > section:not([class]) > :is(p:not([class]), ul:not([class]), ol:not([class]), [data-policy-rich-content]) a:not([class], [role]):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media print {
+  .site-legal[data-dds-policy] {
+    container-type: normal;
+    max-inline-size: none;
+    padding-block: 0;
+    color: CanvasText;
+  }
+  .site-legal[data-dds-policy] > header > :is(p:not([class]), .site-legal__summary, .site-legal__meta),
+  .site-legal[data-dds-policy] > :is(p, ul, ol):not([class]) a:not([class], [role]),
+  .site-legal[data-dds-policy] > section:not([class]) > :is(p:not([class]), ul:not([class]), ol:not([class]), [data-policy-rich-content]) a:not([class], [role]) {
+    color: inherit;
+  }
+  .site-legal[data-dds-policy] > :is(header, h1, h2),
+  .site-legal[data-dds-policy] > section:not([class]) > :is(h2, .site-legal__heading) { break-after: avoid; }
+  .site-legal[data-dds-policy] > :is(p, ul, ol):not([class]),
+  .site-legal[data-dds-policy] > section:not([class]) > :is(p:not([class]), ul:not([class]), ol:not([class]), [data-policy-rich-content]) { orphans: 3; widows: 3; }
+}

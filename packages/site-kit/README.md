@@ -71,7 +71,20 @@ export function LanguageSetting({ locale, onChange }) {
 
 Without `onLocaleChange` each entry is a plain link the browser follows. The flag variant is a `<details>` disclosure on purpose: it opens and its `hreflang` links work from server HTML alone, before hydration and without JavaScript, and it writes the same markup as the Solid menu (D-045).
 
-Legal links: point `SiteFooter`'s `links` at the product's terms and privacy pages backed by admin.devslab.kr (policy v3), with `emphasis: true` on the privacy policy (D-029). A shared v3 client and `PolicyDocument` renderer are the next step (D-045).
+### Policy links managed by Admin
+
+Add one service ID to the existing React or Solid shell. In Admin, open the policy service, copy its ID, turn on automatic links, then review and publish the documents. No per-document site URLs are needed.
+
+```tsx
+<MarketingShell {...shellProps} policyServiceId="demo-service">
+  {children}
+</MarketingShell>
+```
+
+- The shell adds links to the footer. Standalone `SiteFooter` and `SiteHeader` also accept the prop. An explicit footer ID overrides the shell default. A manual link takes precedence over an identical URL.
+- After hydration, Site Kit reads the public Admin list using the component locale, the shell header locale, the document language or the service default. Concurrent requests for the same service and locale share one read. Without an ID there is no request. No credentials or drafts are sent.
+- Changes appear on the next read after publishing. When disabled or unavailable, only the supplied links remain. For no-JavaScript access, include static entries in `links`. If your CSP restricts `connect-src`, allow `https://admin.devslab.kr`.
+- Published links open the common Admin reader. Products using `LegalLayout` locally share its typography via `site-legal.css`. For section headings and dividers use `<section><h2>…</h2><p>…</p></section>`. Check for duplicate destinations if migrating from a different URL.
 
 Not in the React entry yet: `ConsentBanner` (it needs a focus-trapping dialog) and `RequestAccessForm`.
 

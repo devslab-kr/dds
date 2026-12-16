@@ -1,5 +1,5 @@
 import { renderToString } from "solid-js/web";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { ConsentBanner, LocaleMenu, MarketingShell, SiteFooter } from "../index";
 import { CONSENT_MESSAGES_KO, createConsentManager } from "../../core/consent.mjs";
@@ -18,6 +18,21 @@ it("server-renders shared chrome", () => {
   expect(html).toContain("VisionLinq");
   expect(html).toContain("Document intelligence");
   expect(html).toContain('id="main-content"');
+});
+
+it("renders identical initial chrome for policy-enabled sites without a server request", () => {
+  const request = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("no network"));
+  try {
+    const brand = { name: "Example", href: "/" }, links = [{ href: "/legal", label: "Legal" }];
+    const shell = (enable: boolean) => renderToString(() => <MarketingShell
+      messages={messages} {...(enable ? { policyServiceId: "demo" } : {})}
+      header={{ brand, messages, navigation: links, locale, ...(enable ? { policyServiceId: "demo" } : {}) }}
+      footer={{ brand, messages, links, copyright: "© Example" }}><p>Content</p></MarketingShell>);
+    expect(shell(true)).toBe(shell(false));
+    expect(request).not.toHaveBeenCalled();
+  } finally {
+    request.mockRestore();
+  }
 });
 
 it("server-renders the flag variant as a working disclosure without JavaScript", () => {

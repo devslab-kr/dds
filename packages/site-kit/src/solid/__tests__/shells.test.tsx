@@ -1,7 +1,8 @@
+import { createSignal } from "solid-js";
 import { render } from "solid-js/web";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { MarketingShell, NotFoundLayout, RequestAccessForm, ThemeToggle } from "../index";
+import { MarketingShell, NotFoundLayout, RequestAccessForm, SiteFooter, SiteHeader, ThemeToggle } from "../index";
 import { locale, messages } from "./fixtures";
 
 let dispose: (() => void) | undefined;
@@ -53,6 +54,99 @@ it("renders shared chrome and opens the mobile navigation", () => {
   expect(toggle.getAttribute("aria-expanded")).toBe("true");
   expect(controls.dataset.open).toBe("true");
   expect(host.querySelector("#main-content h1")?.textContent).toBe("Document intelligence");
+});
+
+const brand = { name: "Example", href: "/" };
+const footer = { brand, messages, links: [{ href: "/about", label: "About" }], copyright: "© Example" };
+const policyHref = (id: string, requested: string) =>
+  `https://admin.devslab.kr/policies/v4/services/${id}/privacy/${requested}`;
+function manifest(serviceId: string, requested: string, actual = requested) {
+  return Response.json({ schemaVersion: 1, serviceId, links: [
+    { slug: "privacy", href: policyHref(serviceId, requested), label: "Privacy " + serviceId, locale: actual },
+  ] });
+}
+
+it("leaves standalone navigation unchanged and makes no requests without a policy service", async () => {
+  const request = vi.fn();
+  vi.stubGlobal("fetch", request);
+  const host = document.body.appendChild(document.createElement("div"));
+  dispose = render(() => <>
+    <SiteHeader brand={brand} messages={messages} navigation={footer.links} />
+    <SiteFooter {...footer} />
+  </>, host);
+  await Promise.resolve();
+  expect(request).not.toHaveBeenCalled();
+  expect(host.querySelectorAll('a[href="/about"]')).toHaveLength(2);
+});
+
+it("loads only the footer by default, inheriting the header language without adding a language picker", async () => {
+  const request = vi.fn(async () => manifest("demo", "en"));
+  vi.stubGlobal("fetch", request);
+  const host = document.body.appendChild(document.createElement("div"));
+  dispose = render(() => <MarketingShell messages={messages} policyServiceId="demo"
+    header={{ brand, messages, navigation: footer.links, locale }} footer={footer}>
+    <p>Content</p>
+  </MarketingShell>, host);
+  expect(host.querySelector(".site-footer__links")?.textContent).toBe("About© Example");
+  await vi.waitFor(() => expect(host.querySelectorAll(".site-footer__links a")).toHaveLength(2));
+  expect(request).toHaveBeenCalledWith("https://admin.devslab.kr/api/public/policies/v4/services/demo/links/en",
+    expect.objectContaining({ credentials: "omit" }));
+  expect(host.querySelector(".site-footer__langs")).toBeNull();
+  expect(host.querySelector(".site-nav")?.textContent).toBe("About");
+  expect(host.querySelector(".site-footer__links")?.textContent).toBe("AboutPrivacy demo© Example");
+});
+
+it("shares a pending read between surfaces and preserves a duplicate manual link's label and target", async () => {
+  const request = vi.fn(async () => manifest("shared", "ja", "en"));
+  vi.stubGlobal("fetch", request);
+  const host = document.body.appendChild(document.createElement("div"));
+  const manual = { href: policyHref("shared", "ja"), label: "Manual", external: true };
+  dispose = render(() => <MarketingShell messages={messages} policyServiceId="shared"
+    header={{ brand, messages, navigation: [manual], policyServiceId: "shared", locale: { ...locale, locale: "ja" } }}
+    footer={footer}><p>Content</p></MarketingShell>, host);
+  await vi.waitFor(() => expect(host.querySelector(".site-footer__links .site-link--emphasis")?.textContent).toBe("Privacy shared"));
+  expect(request).toHaveBeenCalledTimes(1);
+  const added = host.querySelector(".site-footer__links .site-link--emphasis")!;
+  expect(added.getAttribute("lang")).toBe("en");
+  expect(added.getAttribute("hreflang")).toBe("en");
+  expect(host.querySelector(".site-nav")?.textContent).toBe("Manual");
+  expect(host.querySelector(".site-nav a")?.getAttribute("target")).toBe("_blank");
+  expect(host.querySelector(".site-nav a")?.hasAttribute("lang")).toBe(false);
+});
+
+it("drops late responses and clears previous policy links on service, document language and availability changes", async () => {
+  const oldLang = document.documentElement.getAttribute("lang");
+  let release!: (value: Response) => void;
+  const request = vi.fn()
+    .mockImplementationOnce(() => new Promise<Response>((resolve) => { release = resolve; }))
+    .mockResolvedValueOnce(manifest("active", "en"))
+    .mockResolvedValueOnce(manifest("active", "ko"))
+    .mockRejectedValueOnce(new Error("offline"));
+  vi.stubGlobal("fetch", request);
+  const host = document.body.appendChild(document.createElement("div"));
+  const [id, setId] = createSignal("previous");
+  try {
+    document.documentElement.lang = "en";
+    dispose = render(() => <SiteHeader brand={brand} messages={messages} navigation={footer.links} policyServiceId={id()} />, host);
+    setId("active");
+    const current = () => host.querySelector(".site-nav .site-link--emphasis")?.getAttribute("href");
+    await vi.waitFor(() => expect(current()).toBe(policyHref("active", "en")));
+    release(manifest("previous", "en"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(current()).toBe(policyHref("active", "en"));
+    document.documentElement.lang = "ko";
+    await vi.waitFor(() => expect(current()).toBe(policyHref("active", "ko")));
+    setId("unavailable");
+    expect(current()).toBeUndefined();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(host.querySelector(".site-nav")?.textContent).toBe("About");
+    expect(request).toHaveBeenCalledTimes(4);
+  } finally {
+    dispose?.();
+    dispose = undefined;
+    if (oldLang === null) document.documentElement.removeAttribute("lang");
+    else document.documentElement.lang = oldLang;
+  }
 });
 
 it("defaults main to the shell width and opts into a full-bleed main for section pages", () => {
