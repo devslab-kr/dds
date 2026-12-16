@@ -155,18 +155,25 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
     form.addEventListener("reset", reset);
     onCleanup(() => form.removeEventListener("reset", reset));
   });
-  const items = createMemo(() =>
-    props.searchable &&
-    props.filterMode !== "external" &&
-    inputValue() !== label()
-      ? props.items.filter((item) =>
-          props.matchItem
-            ? props.matchItem(item, inputValue())
-            : item.label
-                .toLocaleLowerCase()
-                .includes(inputValue().toLocaleLowerCase()),
-        )
-      : props.items,
+  // The rows shown when the field lost focus with the list open (see onBlur).
+  const [held, setHeld] = createSignal<ChoiceOption[] | null>(null);
+  createEffect(() => {
+    if (!open()) setHeld(null);
+  });
+  const items = createMemo(
+    () =>
+      (open() ? held() : null) ??
+      (props.searchable &&
+      props.filterMode !== "external" &&
+      inputValue() !== label()
+        ? props.items.filter((item) =>
+            props.matchItem
+              ? props.matchItem(item, inputValue())
+              : item.label
+                  .toLocaleLowerCase()
+                  .includes(inputValue().toLocaleLowerCase()),
+          )
+        : props.items),
   );
   const collection = createMemo(() =>
     createListCollection({
@@ -382,7 +389,14 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
                 event.stopPropagation();
               }
             }}
+            onFocus={() => setHeld(null)}
             onBlur={(event) => {
+              // Restoring the label below unfilters the list. While it is open, keep
+              // the rows on screen: a list that grew under the pointer would take the
+              // pointerup meant for the control pressed below, and Ark's outside-press
+              // check would see the press inside the list and leave it open. Ark then
+              // closes the list without pulling focus back; closing it here would.
+              if (open()) setHeld(items());
               if (props.commitDraft) {
                 // The DOM holds the latest keystroke; Ark's input state may still be queued.
                 consumedOnBlur = event.currentTarget.value;

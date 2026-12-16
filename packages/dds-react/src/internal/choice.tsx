@@ -151,7 +151,10 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
     props.selectedOption,
     props.form,
   ]);
-  const items = useMemo(
+  // The rows shown when the field lost focus with the list open (see onBlur).
+  const [held, setHeld] = useState<ChoiceOption[] | null>(null);
+  if (held && !open) setHeld(null);
+  const filtered = useMemo(
     () =>
       props.searchable &&
       props.filterMode !== "external" &&
@@ -166,6 +169,7 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
         : props.items,
     [props.items, props.searchable, props.filterMode, inputValue, label, props.matchItem],
   );
+  const items = (open && held) || filtered;
   const collection = useMemo(
     () =>
       createListCollection({
@@ -353,7 +357,14 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
                 event.stopPropagation();
               }
             }}
+            onFocus={() => setHeld(null)}
             onBlur={(event) => {
+              // Restoring the label below unfilters the list. While it is open, keep
+              // the rows on screen: a list that grew under the pointer would take the
+              // pointerup meant for the control pressed below, and Ark's outside-press
+              // check would see the press inside the list and leave it open. Ark then
+              // closes the list without pulling focus back; closing it here would.
+              if (open) setHeld(items);
               if (props.commitDraft) {
                 // The DOM holds the latest keystroke; Ark's input state may still be queued.
                 consumedOnBlur.current = event.currentTarget.value;
