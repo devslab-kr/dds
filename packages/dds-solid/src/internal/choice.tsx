@@ -155,18 +155,53 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
     form.addEventListener("reset", reset);
     onCleanup(() => form.removeEventListener("reset", reset));
   });
-  const items = createMemo(() =>
-    props.searchable &&
-    props.filterMode !== "external" &&
-    inputValue() !== label()
-      ? props.items.filter((item) =>
-          props.matchItem
-            ? props.matchItem(item, inputValue())
-            : item.label
-                .toLocaleLowerCase()
-                .includes(inputValue().toLocaleLowerCase()),
-        )
-      : props.items,
+  // The rows shown when the field lost focus with the list open (see onBlur).
+  const [held, setHeld] = createSignal<ChoiceOption[] | null>(null);
+  createEffect(() => {
+    if (!open()) setHeld(null);
+  });
+  /** Closes the list after a press elsewhere has finished, unless focus came back to it. */
+  function closeAfterLeaving(field: Element | null) {
+    const settle = () =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const now = document.activeElement;
+          if (!open() || field?.contains(now) || now?.closest(".dds-choice-content")) return;
+          setOpen(false);
+          // Closing can hand focus back to the field or drop it on the page; it belongs to
+          // the control that took it.
+          const keep = () => {
+            const lost = document.activeElement;
+            if (now instanceof HTMLElement && (!lost || lost === document.body || field?.contains(lost)))
+              now.focus({ preventScroll: true });
+          };
+          requestAnimationFrame(keep);
+          setTimeout(keep, 100);
+        }),
+      );
+    // A pointer press is still down when the field blurs: wait for its click to land.
+    const release = () => {
+      document.removeEventListener("pointerup", release, true);
+      settle();
+    };
+    document.addEventListener("pointerup", release, true);
+    // Keyboard moves have no pointerup; this also covers a pointerup that never comes.
+    setTimeout(release, 400);
+  }
+  const items = createMemo(
+    () =>
+      (open() ? held() : null) ??
+      (props.searchable &&
+      props.filterMode !== "external" &&
+      inputValue() !== label()
+        ? props.items.filter((item) =>
+            props.matchItem
+              ? props.matchItem(item, inputValue())
+              : item.label
+                  .toLocaleLowerCase()
+                  .includes(inputValue().toLocaleLowerCase()),
+          )
+        : props.items),
   );
   const collection = createMemo(() =>
     createListCollection({
@@ -393,7 +428,19 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
                 event.stopPropagation();
               }
             }}
+            onFocus={() => setHeld(null)}
             onBlur={(event) => {
+              // Restoring the label below unfilters the list. While it is open, keep
+              // the rows on screen: a list that grew under the pointer would take the
+              // pointerup meant for the control pressed below, and Ark's outside-press
+              // check would see the press inside the list and leave it open.
+              if (open()) setHeld(items());
+              // Ark's outside-press check alone missed a press on another control on slower
+              // machines, leaving the list open over it. Once that press is over, close the
+              // list if focus is still outside the field and the list. Closing during the press
+              // would pull focus back into the field and the control would lose its click.
+              const field = event.currentTarget.closest('[data-scope="combobox"][data-part="root"]');
+              if (open()) closeAfterLeaving(field);
               if (props.commitDraft) {
                 // The DOM holds the latest keystroke; Ark's input state may still be queued.
                 consumedOnBlur = event.currentTarget.value;

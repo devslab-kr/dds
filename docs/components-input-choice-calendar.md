@@ -59,7 +59,7 @@ Options have unique nonempty string value IDs, label, optional description and d
 
 For remote search use filterMode="external" and pass server-filtered items. Control inputValue/onInputValueChange and expose loading/error/onRetry. selectedOption supplies the label for a selected value absent from the current page. DDS performs no network requests, authentication or debounce; guard stale responses in the application's data layer with AbortController or request generations.
 
-Typing alone does not commit an option. Blurring an uncommitted query with an existing selection restores that selection's label. Clear resets both query and selected ID. Native form data contains the selected ID rather than the label. Required invalidity focuses the visible control. readOnly prevents selection changes.
+Typing alone does not commit an option. Blurring an uncommitted query with an existing selection restores that selection's label. If the list is open when focus leaves, it keeps the rows it showed until it closes, so a press on a control below the field reaches that control rather than an option. Clear resets both query and selected ID. Native form data contains the selected ID rather than the label. Required invalidity focuses the visible control. readOnly prevents selection changes.
 
 `id` goes on the visible control: the text box of Combobox and TimePicker, the button of SelectPicker. A form field that renders its own `<label for={id}>` therefore names the control, and clicking the label focuses it. The other part IDs Ark derives from it (such as `combobox:<id>:content`) are internal; do not target them.
 
