@@ -1,5 +1,13 @@
 # @devslab/site-kit
 
+## 0.38.2
+
+### Patch Changes
+
+- Updated dependencies [86e63a9]
+  - @devslab/dds-solid@0.38.2
+  - @devslab/dds-icons@0.38.2
+
 ## 0.38.1
 
 ### Patch Changes
