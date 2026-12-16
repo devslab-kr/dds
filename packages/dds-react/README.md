@@ -2,7 +2,7 @@
 
 The usage guides linked below ship in `dist/docs/` and match the installed package version. When browsing the repository, see the source guides for [toast](https://github.com/devslab-kr/dds/blob/HEAD/docs/toast.md), [input and selection controls](https://github.com/devslab-kr/dds/blob/HEAD/docs/components-input-choice-calendar.md), and [layouts](https://github.com/devslab-kr/dds/blob/HEAD/docs/layouts.md).
 
-Accessible React primitives using Ark UI 5.39.3 and shared DDS tokens, CSS and icons. React and React DOM are peers (18.3 or 19). Import CSS once in the application:
+Accessible React primitives using Ark UI 5.40.3 and shared DDS tokens, CSS and icons. React and React DOM are peers (18.3 or 19). Import CSS once in the application:
 
 ```tsx
 import '@devslab/dds-react/styles.css';

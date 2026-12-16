@@ -1,6 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach } from "vitest";
 import { cleanup } from "@testing-library/react";
+// Zag checks the pointer after a toast leaves. jsdom has no layout or hit
+// testing, so report no hit here. Browser toast tests use the native method.
+document.elementFromPoint ??= () => null;
 const animationFrameTimers = new Set<number>();
 afterEach(() => {
   cleanup();

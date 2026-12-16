@@ -26,7 +26,7 @@ test("React packages share DDS version/license but do not introduce grid or Reac
     assert.equal(p.dependencies?.["ag-grid-enterprise"], undefined);
   }
   const ui = await json("packages/dds-react/package.json");
-  assert.equal(ui.dependencies["@ark-ui/react"], "5.39.3");
+  assert.equal(ui.dependencies["@ark-ui/react"], "5.40.3");
   assert.equal(ui.dependencies["ag-grid-community"], undefined);
   const grid = await json("packages/dds-table-react/package.json");
   assert.equal(

@@ -136,10 +136,15 @@ test("every publishable, non-foundation package's verify:<surface> scripts are w
   // release check (pack, publish dry-run, fresh-consumer install) never
   // ran anywhere.
   const foundationTrio = new Set(["@devslab/dds-tokens", "@devslab/dds-css", "@devslab/dds-icons"]);
-  const packageDirs = await readdir(new URL("../packages/", import.meta.url));
+  const packagesRoot = new URL("../packages/", import.meta.url);
+  const packageDirs = await readdir(packagesRoot, { withFileTypes: true });
   const expectedSurfaces = new Set();
   const packagesByName = new Map();
-  for (const dir of packageDirs) {
+  for (const entry of packageDirs) {
+    // A removed workspace can leave ignored dist/ or node_modules/ behind.
+    // Discover the same packages/*/package.json manifests that pnpm sees.
+    const dir = entry.name;
+    if (!entry.isDirectory() || !(await readdir(new URL(`${dir}/`, packagesRoot))).includes("package.json")) continue;
     const manifest = await json(`packages/${dir}/package.json`);
     packagesByName.set(manifest.name, { dir, manifest });
     // The legacy table is exercised by table-solid release parity, not a duplicated suite.
