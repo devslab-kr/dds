@@ -23,12 +23,20 @@ export async function expectSlidingFace(group: Locator, otherLabel: string) {
   expect(await checked.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
   expect(await indicator.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
   const other = group.locator(".dds-segmented__item", { hasText: otherLabel });
+  // The 200ms transition may already be over when click() returns.
+  const slide = await indicator.evaluateHandle((el) => {
+    const state = { started: false };
+    const onTransition = (event: TransitionEvent) => {
+      if (event.target !== el || event.propertyName !== "left") return;
+      state.started = true;
+      el.removeEventListener("transitionrun", onTransition);
+    };
+    el.addEventListener("transitionrun", onTransition);
+    return state;
+  });
   await other.click();
   await expect(other).toHaveAttribute("data-state", "checked");
-  // It travels rather than jumps: a change of choice runs a transition on its position. The
-  // transition lasts 200ms and is switched off when it ends, so it is watched for, not sampled.
-  await expect
-    .poll(() => indicator.evaluate((el) => getComputedStyle(el).transitionProperty), { intervals: [10], timeout: 2_000 })
-    .toContain("left");
+  await expect.poll(() => slide.evaluate(state => state.started), { timeout: 2_000 }).toBe(true);
+  await slide.dispose();
   await sameBox(other);
 }

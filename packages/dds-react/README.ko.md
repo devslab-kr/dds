@@ -2,7 +2,7 @@
 
 아래 사용 가이드 링크는 설치한 버전의 `dist/docs/` 파일을 엽니다. 저장소에서 읽을 때는 [Toast](https://github.com/devslab-kr/dds/blob/HEAD/docs/toast.ko.md), [입력·선택 컨트롤](https://github.com/devslab-kr/dds/blob/HEAD/docs/components-input-choice-calendar.ko.md), [레이아웃](https://github.com/devslab-kr/dds/blob/HEAD/docs/layouts.ko.md) 원문을 참고하세요.
 
-Ark UI 5.39.3과 DDS 토큰·CSS·아이콘을 사용하는 React 접근성 컴포넌트입니다. React/React DOM 18.3 또는 19를 peer dependency로 사용합니다.
+Ark UI 5.40.3과 DDS 토큰·CSS·아이콘을 사용하는 React 접근성 컴포넌트입니다. React/React DOM 18.3 또는 19를 peer dependency로 사용합니다.
 
 ```tsx
 import '@devslab/dds-react/styles.css';

@@ -109,7 +109,7 @@
     "test:a11y": "vitest run src/__tests__/a11y.test.tsx"
   },
   "dependencies": {
-    "@ark-ui/react": "5.39.3",
+    "@ark-ui/react": "5.40.3",
     "@devslab/dds-css": "workspace:0.38.0",
     "@devslab/dds-icons": "workspace:0.38.0",
     "@devslab/dds-tokens": "workspace:0.38.0",

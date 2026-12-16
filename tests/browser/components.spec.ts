@@ -28,8 +28,10 @@ for (const [framework, port] of [
         await page.getByRole("button", { name: "Show long notice" }).click();
         const toasts = page.locator(".dds-toast");
         await expect(toasts).toHaveCount(2);
-        await expect(page.getByRole("alert")).toContainText("관리자에게 문의해 주세요.");
-        const long = await page.getByRole("alert").boundingBox();
+        // Other Ark controls also mount live announcers with role="alert".
+        const danger = toasts.and(page.getByRole("alert"));
+        await expect(danger).toContainText("관리자에게 문의해 주세요.");
+        const long = await danger.boundingBox();
         const short = await toasts.filter({ hasText: "저장했습니다." }).boundingBox();
         // The region has no width of its own, so a toast that shrink-wraps to it collapses to a few characters.
         expect(long!.width).toBeGreaterThan(Math.min(320, width - 64));
@@ -41,7 +43,7 @@ for (const [framework, port] of [
           expect(box.x + box.width).toBeLessThanOrEqual(width);
         }
         // The text stays inside its box (Korean word breaking itself is each product's root rule, D-030).
-        const text = await page.getByRole("alert").locator('[data-part="description"]').boundingBox();
+        const text = await danger.locator('[data-part="description"]').boundingBox();
         expect(text!.x + text!.width).toBeLessThanOrEqual(long!.x + long!.width);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
       });
