@@ -1,5 +1,11 @@
 # @devslab/dds-table
 
+## 0.39.0
+
+### Patch Changes
+
+- @devslab/dds-table-solid@0.39.0
+
 ## 0.38.3
 
 ### Patch Changes

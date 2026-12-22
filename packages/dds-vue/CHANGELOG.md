@@ -1,5 +1,18 @@
 # @devslab/dds-vue
 
+## 0.39.0
+
+### Minor Changes
+
+- 012f94b: Add optional `ChoiceOption.icon` to `Combobox` and `SelectPicker` in React, Solid and Vue. The list and selected control show a decorative image or, when the image is missing or fails to load, the first character of `fallback` or `label`. Options without icons keep their existing appearance. Labels, search and submitted values stay the same.
+
+### Patch Changes
+
+- Updated dependencies [012f94b]
+  - @devslab/dds-css@0.39.0
+  - @devslab/dds-tokens@0.39.0
+  - @devslab/dds-icons@0.39.0
+
 ## 0.38.3
 
 ### Patch Changes
