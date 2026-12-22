@@ -14,6 +14,30 @@ const items = [
   { value: "b", label: "Banana" },
   { value: "c", label: "Cherry", disabled: true },
 ];
+it.each([Combobox, SelectPicker])("decorates the selected value and options without changing their accessible names", async (Picker) => {
+  const user = userEvent.setup();
+  const fruit = [
+    { ...items[0]!, icon: { src: "/apple.png", fallback: "A" } },
+    { ...items[1]!, icon: { fallback: "B" } },
+  ];
+  const { container, rerender } = render(<Picker label="Fruit" value="a" items={fruit} />);
+  const field = screen.getByRole("combobox", { name: "Fruit" });
+  const image = container.querySelector("img")!;
+  expect(image).toHaveAttribute("alt", "");
+  expect(image).toHaveAttribute("src", "/apple.png");
+  fireEvent.error(image);
+  expect(image).not.toBeVisible();
+  expect(container).toHaveTextContent("A");
+  rerender(<Picker label="Fruit" value="a" items={[{ ...fruit[0]!, icon: { src: "/updated.png" } }, fruit[1]!]} />);
+  expect(container.querySelector("img")).toHaveAttribute("src", "/updated.png");
+  expect(container.querySelector("img")).toBeVisible();
+  await user.click(field);
+  await user.keyboard("{ArrowDown}");
+  const apple = await screen.findByRole("option", { name: "Apple" });
+  expect(apple.querySelector("img")).toHaveAttribute("src", "/updated.png");
+  expect(screen.getByRole("option", { name: "Banana" })).toHaveTextContent("B");
+});
+
 it("filters locally without committing typing, then submits the selected ID", async () => {
   const changed = vi.fn();
   const user = userEvent.setup();

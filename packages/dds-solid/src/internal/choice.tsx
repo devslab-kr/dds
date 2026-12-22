@@ -50,17 +50,43 @@ export interface ChoiceInternals {
   onFormReset?: () => void;
 }
 
+function ChoiceIcon(props: { option: ChoiceOption | undefined }) {
+  return (
+    <Show when={props.option?.icon}>
+      {(icon) => (
+        <span class="dds-choice-icon" aria-hidden="true">
+          {Array.from(icon().fallback?.trim() || props.option?.label.trim() || "")[0]}
+          <Show when={icon().src?.trim()} keyed>
+            {(src) => {
+              // A replacement source gets its own load state.
+              const [failed, setFailed] = createSignal(false);
+              return (
+                <Show when={!failed()}>
+                  <img
+                    alt=""
+                    referrerpolicy="no-referrer"
+                    src={src}
+                    onError={() => setFailed(true)}
+                  />
+                </Show>
+              );
+            }}
+          </Show>
+        </span>
+      )}
+    </Show>
+  );
+}
+
 export function Choice(props: ComboboxProps & ChoiceInternals) {
   const id = createUniqueId();
   const [internal, setInternal] = createSignal(props.defaultValue ?? "");
   const value = () => props.value ?? internal();
-  const label = createMemo(
-    () =>
-      props.items.find((item) => item.value === value())?.label ??
-      (props.selectedOption?.value === value()
-        ? props.selectedOption.label
-        : value()),
-  );
+  const resolveOption = (id: string) =>
+    props.items.find((item) => item.value === id) ??
+    (props.selectedOption?.value === id ? props.selectedOption : undefined);
+  const selectedOption = createMemo(() => resolveOption(value()));
+  const label = createMemo(() => selectedOption()?.label ?? value());
   const [draft, setDraft] = createSignal(props.defaultInputValue ?? label());
   const inputValue = () => props.inputValue ?? draft();
   const [open, setOpen] = createSignal(false),
@@ -80,9 +106,7 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
   let composing = false;
   let consumedOnBlur: string | null = null;
   let pendingRestore: { from: string; to: string } | null = null;
-  const resolveLabel = (id: string) =>
-    props.items.find((item) => item.value === id)?.label ??
-    (props.selectedOption?.value === id ? props.selectedOption.label : id);
+  const resolveLabel = (id: string) => resolveOption(id)?.label ?? id;
   const blocked = () => props.disabled || props.readOnly;
   const messages = () => ({ ...choiceMessages, ...props.messages });
   const setInput = (next: string) => {
@@ -403,7 +427,11 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
           {props.label}
         </Parts.Label>
       </Show>
-      <Parts.Control class="dds-choice-control">
+      <Parts.Control
+        class="dds-choice-control"
+        data-has-icon={selectedOption()?.icon ? "" : undefined}
+      >
+        <ChoiceIcon option={selectedOption()} />
         <Show when={props.searchable}>
           <C.Input
             ref={(node) => {
@@ -551,6 +579,7 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
                         <Parts.Item
                           item={item()}
                           class="dds-choice-item"
+                          data-has-icon={item().icon ? "" : undefined}
                           aria-posinset={row.index + 1}
                           aria-setsize={items().length}
                           style={
@@ -566,6 +595,7 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
                               : undefined
                           }
                         >
+                          <ChoiceIcon option={item()} />
                           <Parts.ItemText>{item().label}</Parts.ItemText>
                           <Show when={item().description}>
                             <span class="dds-choice-description">

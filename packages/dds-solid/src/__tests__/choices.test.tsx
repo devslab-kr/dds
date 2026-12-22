@@ -15,6 +15,61 @@ const items = [
   { value: "a", label: "Apple" },
   { value: "b", label: "Banana" },
 ];
+for (const Picker of [Combobox, SelectPicker]) {
+  it(`${Picker.name} keeps icons decorative, recovers on a new image and clears the icon for plain options`, async () => {
+    const host = document.body.appendChild(document.createElement("div"));
+    const [src, setSrc] = createSignal("/first.png");
+    const changed = vi.fn();
+    dispose = render(
+      () => (
+        <Picker
+          label="Product"
+          defaultValue="a"
+          items={[
+            { value: "a", label: "솔리드콜", icon: { src: src() } },
+            { value: "b", label: "아이해빗", icon: { fallback: "  AB  " } },
+            { value: "c", label: "Plain" },
+          ]}
+          onValueChange={changed}
+        />
+      ),
+      host,
+    );
+    const control = host.querySelector<HTMLElement>(".dds-choice-control")!;
+    const icon = (el: Element) => el.querySelector(":scope > .dds-choice-icon");
+    expect(control).toHaveAttribute("data-has-icon", "");
+    expect(icon(control)).toHaveAttribute("aria-hidden", "true");
+    expect(icon(control)?.textContent).toBe("솔");
+    const image = icon(control)!.querySelector("img")!;
+    expect(image).toHaveAttribute("alt", "");
+    expect(image).toHaveAttribute("referrerpolicy", "no-referrer");
+    image.dispatchEvent(new Event("error"));
+    expect(icon(control)?.querySelector("img:not([hidden])")).toBeNull();
+    expect(icon(control)?.textContent).toBe("솔");
+    setSrc("/updated.png");
+    expect(icon(control)?.querySelector("img:not([hidden])")).toHaveAttribute(
+      "src",
+      "/updated.png",
+    );
+    expect(changed).not.toHaveBeenCalled();
+    host.querySelector<HTMLButtonElement>(".dds-choice-trigger")!.click();
+    const options = () => document.querySelectorAll<HTMLElement>('[role="option"]');
+    await vi.waitFor(() => expect(options()).toHaveLength(3));
+    const [first, second, plain] = options();
+    expect(first).toHaveAttribute("data-has-icon", "");
+    expect(first).toHaveAccessibleName("솔리드콜");
+    expect(icon(first!)?.querySelector("img")).toHaveAttribute("src", "/updated.png");
+    expect(icon(second!)?.textContent).toBe("A");
+    expect(icon(second!)?.querySelector("img")).toBeNull();
+    expect(plain).not.toHaveAttribute("data-has-icon");
+    expect(icon(plain!)).toBeNull();
+    plain!.click();
+    await vi.waitFor(() => expect(changed).toHaveBeenCalledExactlyOnceWith("c"));
+    expect(control).not.toHaveAttribute("data-has-icon");
+    expect(icon(control)).toBeNull();
+  });
+}
+
 it("keeps selected labels outside replacement results and does not commit drafts", async () => {
   const host = document.body.appendChild(document.createElement("div"));
   const [options, setOptions] = createSignal(items);

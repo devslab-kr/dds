@@ -23,6 +23,15 @@
 .dds-choice-item[data-state="checked"],.dds-choice-item[data-selected] {font-weight:600;}
 .dds-choice-item[data-disabled] {opacity:.45;cursor:not-allowed;}
 .dds-choice-description {font-size:var(--dds-typo-caption-font-size);color:var(--dds-color-text-secondary);overflow:hidden;text-overflow:ellipsis;}
+/* Keep the existing option height, including virtual rows. Only opted-in choices reserve space. */
+.dds-choice-icon {position:absolute;inset-inline-start:var(--dds-space-12);inset-block-start:50%;transform:translateY(-50%);display:grid;place-items:center;inline-size:var(--dds-space-24);block-size:var(--dds-space-24);border-radius:var(--dds-radius-sm);overflow:hidden;background:var(--dds-color-bg-brand-subtle);color:var(--dds-color-text-primary);font-size:var(--dds-typo-caption-font-size);pointer-events:none;user-select:none;}
+.dds-choice-icon:has(> img:not([hidden])) {color:transparent;}
+.dds-choice-icon > img {position:absolute;inset:0;inline-size:100%;block-size:100%;object-fit:contain;}
+.dds-choice-icon > img[hidden] {display:none;}
+.dds-choice-item[data-has-icon] {position:relative;}
+.dds-choice-item[data-has-icon],.dds-choice-control[data-has-icon] > .dds-choice-input,.dds-choice-control[data-has-icon] > .dds-choice-icon + .dds-choice-trigger {padding-inline-start:calc(var(--dds-space-12) + var(--dds-space-24) + var(--dds-space-8));}
+.dds-choice-control[data-has-icon] > .dds-choice-icon + .dds-choice-trigger {inline-size:100%;}
+.dds-choice[data-label-placement="inside"] .dds-choice-control[data-has-icon] > .dds-choice-icon {inset-block-start:calc(50% + var(--dds-space-8));}
 .dds-choice-status {padding:var(--dds-space-12);color:var(--dds-color-text-secondary);}
 /* Out of flow while empty so the field is as tall as Input (no stray gap); still in the tree as a live region. */
 .dds-choice-status:empty {position:absolute;padding:0;}
