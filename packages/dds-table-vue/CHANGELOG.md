@@ -1,5 +1,13 @@
 # @devslab/dds-table-vue
 
+## 0.39.0
+
+### Patch Changes
+
+- Updated dependencies [012f94b]
+  - @devslab/dds-css@0.39.0
+  - @devslab/dds-tokens@0.39.0
+
 ## 0.38.3
 
 ### Patch Changes
