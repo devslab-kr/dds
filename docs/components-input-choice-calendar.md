@@ -57,7 +57,23 @@ Select keeps its existing native-select behavior. SelectPicker provides a custom
 
 Options have unique nonempty string value IDs, label, optional description and disabled. Empty string means no selection. Callbacks receive IDs. defaultValue is available. Virtualization defaults off; enabled lists use fixed-height rows (minimum 40px; smaller values are clamped) and a maximum 320px viewport. Descriptions do not change row height. Grouped virtualization, infinite loading and multiple selection are outside this release.
 
-For remote search use filterMode="external" and pass server-filtered items. Control inputValue/onInputValueChange and expose loading/error/onRetry. selectedOption supplies the label for a selected value absent from the current page. DDS performs no network requests, authentication or debounce; guard stale responses in the application's data layer with AbortController or request generations.
+### Optional icons
+
+In React, Solid and Vue, `Combobox` and `SelectPicker` accept `icon?: { src?: string; fallback?: string }` on each `ChoiceOption`. The icon appears beside the label in the list and beside the selected value in the control. Omit `icon` to keep a text-only option.
+
+```ts
+const cities = [
+  { value: 'seoul', label: 'Seoul', icon: { src: '/cities/seoul.png', fallback: 'S' } },
+  { value: 'busan', label: 'Busan', icon: { fallback: 'B' } },
+  { value: 'jeju', label: 'Jeju' },
+]
+```
+
+Pass `cities` as `items`. If `src` is missing or the image fails to load, the control shows the first character of `fallback`. If you omit `fallback`, it uses the first character of `label`. The image and fallback are decorative. Keep a meaningful label for screen readers and search. The form still submits the selected ID.
+
+### Remote search
+
+For remote search use filterMode="external" and pass server-filtered items. Control inputValue/onInputValueChange and expose loading/error/onRetry. If the selected value is absent from the current page, provide its label and optional icon in `selectedOption`. The application handles search requests, authentication and debouncing. Guard against stale responses with AbortController or request generations.
 
 Typing alone does not commit an option. Blurring an uncommitted query with an existing selection restores that selection's label. If the list is open when focus leaves, it keeps the rows it showed until it closes, so a press on a control below the field reaches that control rather than an option. Clear resets both query and selected ID. Native form data contains the selected ID rather than the label. Required invalidity focuses the visible control. readOnly prevents selection changes.
 

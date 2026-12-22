@@ -2,6 +2,8 @@ export interface ChoiceOption {
   value: string;
   label: string;
   description?: string;
+  /** Decorative image with an optional initial for missing or failed images. */
+  icon?: { src?: string; fallback?: string };
   disabled?: boolean;
 }
 export interface ChoiceMessages {

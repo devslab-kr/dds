@@ -1,6 +1,7 @@
 export interface ChoiceOption {
   value: string;
   label: string;
+  icon?: { src?: string; fallback?: string };
   description?: string;
   disabled?: boolean;
 }

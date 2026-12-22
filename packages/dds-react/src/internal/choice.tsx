@@ -37,6 +37,26 @@ export interface ChoiceInternals {
   onDraftChange?: (text: string) => void;
 }
 
+function ChoiceIcon({ icon, label }: { icon: NonNullable<ChoiceOption["icon"]>; label: string }) {
+  return (
+    <span className="dds-choice-icon" aria-hidden="true">
+      {Array.from(icon.fallback?.trim() || label.trim())[0]}
+      {icon.src ? (
+        <img
+          key={icon.src}
+          src={icon.src}
+          referrerPolicy="no-referrer"
+          alt=""
+          draggable={false}
+          onError={(event) => {
+            event.currentTarget.hidden = true;
+          }}
+        />
+      ) : null}
+    </span>
+  );
+}
+
 export function Choice(props: ComboboxProps & ChoiceInternals) {
   validateOptions(props.items);
   const [internal, setInternal] = useState(props.defaultValue ?? "");
@@ -374,7 +394,11 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
           {props.label}
         </Parts.Label>
       )}
-      <Parts.Control className="dds-choice-control">
+      <Parts.Control
+        className="dds-choice-control"
+        data-has-icon={selected?.icon ? "" : undefined}
+      >
+        {selected?.icon ? <ChoiceIcon icon={selected.icon} label={selected.label} /> : null}
         {props.searchable ? (
           <C.Input
             ref={(node) => {
@@ -518,6 +542,7 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
                       key={item.value}
                       item={item}
                       className="dds-choice-item"
+                      data-has-icon={item.icon ? "" : undefined}
                       aria-posinset={row.index + 1}
                       aria-setsize={items.length}
                       style={
@@ -533,6 +558,7 @@ export function Choice(props: ComboboxProps & ChoiceInternals) {
                           : undefined
                       }
                     >
+                      {item.icon ? <ChoiceIcon icon={item.icon} label={item.label} /> : null}
                       <Parts.ItemText>{item.label}</Parts.ItemText>
                       {item.description ? (
                         <span className="dds-choice-description">

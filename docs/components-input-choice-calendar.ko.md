@@ -66,7 +66,23 @@ value는 유일하고 비어 있지 않은 문자열 ID이며 선택 없음은 �
 
 목록이 열린 채 입력칸에서 포커스가 나가면, 목록은 닫힐 때까지 보이던 후보를 그대로 둔다. 그래서 입력칸 아래의 버튼을 누르면 후보가 아니라 그 버튼이 눌린다.
 
-서버 검색에는 filterMode="external"로 서버가 필터링한 items를 전달한다. inputValue/onInputValueChange로 검색어를 제어하고 loading/error/onRetry로 조회 상태를 표시한다. 현재 선택이 후보에 없으면 같은 value의 selectedOption으로 label을 제공한다. DDS는 조회·권한·debounce를 수행하지 않는다. 제품의 데이터 계층에서 AbortController나 요청 세대로 이전 응답이 최신 검색을 덮지 못하게 한다. loading/empty/error는 선택된 값으로 취급하지 않는다.
+### 선택 항목에 아이콘 표시하기
+
+React·Solid·Vue의 `Combobox`와 `SelectPicker`에서는 각 `ChoiceOption`에 `icon?: { src?: string; fallback?: string }`을 지정할 수 있다. 목록에서는 항목 이름 옆에, 선택 후에는 입력칸이나 버튼의 선택값 옆에 아이콘이 표시된다. `icon`을 생략한 항목은 기존처럼 글자만 표시된다.
+
+```ts
+const cities = [
+  { value: 'seoul', label: '서울', icon: { src: '/cities/seoul.png', fallback: '서' } },
+  { value: 'busan', label: '부산', icon: { fallback: '부' } },
+  { value: 'jeju', label: '제주' },
+]
+```
+
+`cities`를 `items`로 전달한다. `src`가 없거나 이미지를 불러오지 못하면 `fallback`의 첫 글자를 표시한다. `fallback`을 생략하면 `label`의 첫 글자를 쓴다. 이미지와 대체 문자는 장식용이다. 화면 읽기 프로그램과 검색에서 항목을 구분할 수 있도록 이름을 명확하게 작성한다. 폼은 기존처럼 선택한 ID를 제출한다.
+
+### 서버 검색
+
+서버 검색에는 filterMode="external"로 서버가 필터링한 items를 전달한다. inputValue/onInputValueChange로 검색어를 제어하고 loading/error/onRetry로 조회 상태를 표시한다. 현재 선택이 후보에 없으면 같은 value의 `selectedOption`에 이름과 필요한 아이콘을 제공한다. 앱에서 검색 요청·인증·입력 대기 시간을 관리하고 AbortController나 요청 세대로 이전 응답이 최신 검색을 덮지 못하게 한다. loading/empty/error는 선택된 값으로 취급하지 않는다.
 
 선택한 뒤 검색어를 바꿨다가 후보 확정 없이 벗어나면 기존 선택 label로 돌아간다. 단순 타이핑은 선택 완료가 아니며, clear는 선택값과 검색어를 비운다. name/form/required를 지원하고 제출값은 표시 label이 아니라 선택 ID다. required 검증 실패는 보이는 컨트롤에 초점을 준다.
 

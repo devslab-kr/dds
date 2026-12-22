@@ -233,17 +233,56 @@ it('isolates provider IDs and manual toast operations', async () => {
   } finally { wrapper.unmount() }
 })
 it('filters combobox options and never commits disabled options', async () => {
-  const wrapper = mount(DDS.Combobox, { attachTo: document.body, props: { label: '거래처', items: [{ value: 'a', label: '서울' }, { value: 'b', label: '부산', disabled: true }], modelValue: '' } })
+  const wrapper = mount(DDS.Combobox, { attachTo: document.body, props: { label: '거래처', items: [{ value: 'a', label: '서울', icon: { fallback: '한글' } }, { value: 'b', label: '부산', disabled: true }], modelValue: '' } })
+  expect(wrapper.get('.dds-choice-control').attributes('data-has-icon')).toBeUndefined()
   ;(wrapper.get('input[role="combobox"]').element as HTMLInputElement).focus()
   await nextTick()
   await wrapper.get('input[role="combobox"]').setValue('서울')
   await new Promise(r => setTimeout(r, 40))
   expect(document.querySelector('[role="option"]')?.textContent).toContain('서울')
+  const marker = document.querySelector('[role="option"][data-has-icon] > .dds-choice-icon')
+  expect(marker?.getAttribute('aria-hidden')).toBe('true')
+  expect(marker?.textContent).toBe('한')
+  expect(marker?.querySelector('img')).toBeNull()
   expect(Array.from(document.querySelectorAll('[role="option"]')).some(x => x.textContent?.includes('부산'))).toBe(false)
   document.querySelector<HTMLElement>('[role="option"]')!.click()
   await nextTick()
   expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['a'])
+  await wrapper.setProps({ modelValue: 'a' })
+  expect(wrapper.get('.dds-choice-control[data-has-icon] > .dds-choice-icon').text()).toBe('한')
+  expect((wrapper.get('input[role="combobox"]').element as HTMLInputElement).value).toBe('서울')
   wrapper.unmount()
+})
+it('keeps select icons decorative, falls back on error, and retries a replacement source', async () => {
+  const plain = { value: 'b', label: '아이해빗' }
+  const product = (src: string) => ({ value: 'a', label: '솔리드콜', icon: { src } })
+  const wrapper = mount(DDS.SelectPicker, {
+    attachTo: document.body,
+    props: { label: '제품', modelValue: 'a', items: [product('/missing.png'), plain] },
+  })
+  try {
+    const control = wrapper.get('.dds-choice-control')
+    const marker = control.get('.dds-choice-icon')
+    expect(control.attributes('data-has-icon')).toBe('')
+    expect(marker.attributes('aria-hidden')).toBe('true')
+    expect(marker.get('img').attributes()).toMatchObject({ alt: '', src: '/missing.png', referrerpolicy: 'no-referrer' })
+    await marker.get('img').trigger('error')
+    expect(marker.find('img').exists()).toBe(false)
+    expect(marker.text()).toBe('솔')
+    await wrapper.setProps({ items: [product('/updated.png'), plain] })
+    expect(control.get('img').attributes('src')).toBe('/updated.png')
+    const trigger = wrapper.get('[role="combobox"]')
+    expect(trigger.attributes('title')).toBe('솔리드콜')
+    ;(trigger.element as HTMLElement).focus()
+    await trigger.trigger('keydown', { key: 'ArrowDown' })
+    await vi.waitFor(() => expect(document.querySelectorAll('[role="option"]')).toHaveLength(2))
+    const options = document.querySelectorAll('[role="option"]')
+    expect(options[0]?.querySelector('.dds-choice-icon > img')?.getAttribute('src')).toBe('/updated.png')
+    expect(options[1]?.hasAttribute('data-has-icon')).toBe(false)
+    await wrapper.setProps({ modelValue: 'b' })
+    expect(control.find('.dds-choice-icon').exists()).toBe(false)
+    expect(control.attributes('data-has-icon')).toBeUndefined()
+  } finally { wrapper.unmount() }
 })
 it('submits a combobox selection ID once rather than its visible label', async () => {
   const wrapper = mount(defineComponent({ setup() { return () => h('form', {}, [h(DDS.Combobox, { label: '도시', name: 'city', modelValue: 'a', items: [{value:'a',label:'서울'}] })]) } }), { attachTo: document.body })
