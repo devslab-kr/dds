@@ -28,7 +28,7 @@
     "@playwright/test": "1.62.1",
     "@tanstack/router-cli": "1.167.33",
     "typescript": "7.0.2",
-    "vite": "8.2.1",
+    "vite": "8.2.6",
     "vite-plugin-solid": "2.11.14",
     "wrangler": "4.127.1"
   }
